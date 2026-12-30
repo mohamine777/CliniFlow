@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Hospital, MapPin, UsersRound, CalendarCheck } from 'lucide-react';
 import Link from 'next/link';
 import { t, type Locale } from '@cliniflow/contracts';
 import { apiFetch, ApiClientError } from '@/lib/api';
@@ -36,16 +37,24 @@ export function AdminClient({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     if (!session || !selectedClinicId) return;
+    let active = true;
+    setOverview(null);
     setError(null);
     apiFetch<ClinicOverview>(`/clinics/${selectedClinicId}/overview`)
-      .then((data) => setOverview(data))
+      .then((data) => {
+        if (active) setOverview(data);
+      })
       .catch((err) => {
+        if (!active) return;
         if (err instanceof ApiClientError && err.status === 403) {
           setError(t(locale, 'adminDenied'));
         } else {
           setError(t(locale, 'errorNetwork'));
         }
       });
+    return () => {
+      active = false;
+    };
   }, [session, selectedClinicId, locale]);
 
   if (authLoading) {
@@ -58,7 +67,10 @@ export function AdminClient({ locale }: { locale: Locale }) {
 
   if (!session) {
     return (
-      <div className="cf-card p-8 text-center space-y-4">
+      <div className="cf-card gate p-8 text-center space-y-4">
+        <div className="glyph">
+          <Hospital aria-hidden />
+        </div>
         <h1 className="text-2xl font-bold">{t(locale, 'adminTitle')}</h1>
         <p className="text-[var(--cf-muted)]">
           {t(locale, 'adminSignInRequired')}
@@ -89,9 +101,14 @@ export function AdminClient({ locale }: { locale: Locale }) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold">{t(locale, 'adminTitle')}</h1>
-        <p className="text-[var(--cf-muted)]">{t(locale, 'adminSubtitle')}</p>
+      <div className="page-title">
+        <div className="glyph">
+          <Hospital aria-hidden />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">{t(locale, 'adminTitle')}</h1>
+          <p className="text-[var(--cf-muted)]">{t(locale, 'adminSubtitle')}</p>
+        </div>
       </div>
 
       <div className="p-3 rounded-xl bg-[var(--cf-action-soft)] text-sm text-[var(--cf-text)]">
@@ -126,14 +143,17 @@ export function AdminClient({ locale }: { locale: Locale }) {
         </div>
       )}
 
-      {overview && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="cf-card p-5 space-y-2 md:col-span-2">
-            <h2 className="text-lg font-bold">{t(locale, 'adminClinicInfo')}</h2>
+      {overview && overview.clinic.id === selectedClinicId && (
+        <div className="stats">
+          <div className="cf-card facility space-y-2">
+            <h2 className="text-lg font-bold">
+              {t(locale, 'adminClinicInfo')}
+            </h2>
             <p className="font-semibold text-[var(--cf-action)]">
               <bdi>{overview.clinic.name}</bdi>
             </p>
             <p className="text-sm text-[var(--cf-muted)]">
+              <MapPin className="inline" size={16} aria-hidden />{' '}
               {overview.clinic.address} ({overview.clinic.wilaya})
             </p>
             <p className="text-sm">
@@ -146,16 +166,23 @@ export function AdminClient({ locale }: { locale: Locale }) {
             </p>
           </div>
 
-          <div className="cf-card p-5 space-y-2">
-            <h2 className="text-sm font-semibold text-[var(--cf-muted)]">
-              {t(locale, 'adminPatientCount')}
+          <div className="cf-card metric">
+            <UsersRound aria-hidden />
+            <h2>{t(locale, 'adminPatientCount')}</h2>
+            <strong>{overview.patientCount}</strong>
+          </div>
+          <div className="cf-card metric">
+            <CalendarCheck aria-hidden />
+            <h2>
+              {
+                {
+                  ar: 'المواعيد المؤكدة',
+                  fr: 'Rendez-vous confirmés',
+                  en: 'Confirmed visits',
+                }[locale]
+              }
             </h2>
-            <div className="text-3xl font-extrabold text-[var(--cf-text)]">
-              {overview.patientCount}
-            </div>
-            <div className="text-xs text-[var(--cf-muted)]">
-              {t(locale, 'statusConfirmed')}: {overview.confirmedAppointments}
-            </div>
+            <strong>{overview.confirmedAppointments}</strong>
           </div>
         </div>
       )}

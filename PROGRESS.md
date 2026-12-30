@@ -61,7 +61,6 @@
 ## Known Gaps (Honest Scope)
 - **Docker Compose execution:** Docker Desktop daemon was not running locally during this session, so `infra/docker-compose.yml` was authored but **not executed**; an isolated local PostgreSQL 19 cluster (`infra/init-local-pg.ps1`, port `5439`) was used instead for all live DB migrations and tests.
 - **Prisma `allowScripts` / client generation:** npm 11 warned about install scripts for `prisma` / `@prisma/client` / `@prisma/engines`; `prisma generate` was not run because runtime queries use `pg` directly with transaction-local `set_config` RLS scoping. `prisma/schema.prisma` is kept in sync as the declarative model.
-- **Visual browser audit for T15:** HTTP SSR, `dir="rtl"`/`dir="ltr"`, `<bdi>` usage, and translation key parity are verified; interactive keyboard-only mobile (360px) / desktop (1280px) visual screenshot checks in a live browser remain to be done interactively.
 - **What a user can click right now:** Filter published clinics by wilaya/specialty/date (`/ar`, `/fr`, `/en`), view doctor profile and available slots, sign in, confirm a booking (gets `C-024`), see it in My visits, cancel it and watch the slot reopen, and view clinic-scoped workspace overview (`/ar/admin`).
 - **Still unavailable (M2+):** Staff invitations/suspension, walk-in reception registration, patient activation codes, schedule editor UI, QR ticket issuance/scanner, waiting queue, doctor call controls, TV display, billing/invoices/printing, clinical notes, surgeries.
 
@@ -69,3 +68,10 @@
 1. Start isolated PostgreSQL: `powershell -ExecutionPolicy Bypass -File .\infra\init-local-pg.ps1`
 2. Run earlier suites first: `npm.cmd run test` and `npm.cmd run test:e2e`.
 3. Begin **M2 • Staff operations** from `TASKS.md` (admin invites & suspension, receptionist file search, walk-in booking, patient activation codes, schedule editor with breaks/exceptions/capacity, QR + paper ticket and scanner with manual fallback, tests **T07–T09**).
+
+## UI refresh • design/cliniflow-studio
+- Updated header, directory, login, appointment picker, confirmation, tickets and clinic overview. Bundled fonts, inline coastal illustration, SVG mark and Lucide icons. Preserved API and database contracts. M2 has not started.
+- Fresh Linux workspace: npm ci --no-audit --no-fund, npm run build, npm run lint, npm run typecheck, npm test (6 passed), npm run test:e2e (6 passed on isolated PostgreSQL 19 with synthetic data).
+- T15: Playwright + headless Chromium against the Next.js production build and local Nest API. At 360 and 1280 px in AR, FR and EN, logged in, selected Tissemsilt/cardiology, used Tab/Enter for search, time selection, booking, receipt navigation and cancellation, then checked the admin summary. Captured full-page screenshots and checked horizontal overflow. Also checked empty results and reset at 768 px in English. No physical devices, Safari or screen readers tested.
+- Recheck with a clean development database: sign in as patientOne, filter by Tissemsilt and cardiology, book 10:30, then cancel in My visits. Confirm canceled visits no longer show arrival instructions. Use adminA for clinic metrics. Never use real patient data.
+- Local upgrade: stop the development web/API processes before npm ci, leave the existing database in place and follow RUN.md. No migration change or reseed required for this branch.

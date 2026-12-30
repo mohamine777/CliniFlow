@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { CalendarDays } from 'lucide-react';
 import Link from 'next/link';
 import {
   formatDzd,
@@ -101,7 +102,10 @@ export function VisitsClient({ locale }: { locale: Locale }) {
 
   if (!session) {
     return (
-      <div className="cf-card p-8 text-center space-y-4">
+      <div className="cf-card gate p-8 text-center space-y-4">
+        <div className="glyph">
+          <CalendarDays aria-hidden />
+        </div>
         <h1 className="text-2xl font-bold">{t(locale, 'visitsTitle')}</h1>
         <p className="text-[var(--cf-muted)]">{t(locale, 'signInToBook')}</p>
         <Link
@@ -116,9 +120,16 @@ export function VisitsClient({ locale }: { locale: Locale }) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold">{t(locale, 'visitsTitle')}</h1>
-        <p className="text-[var(--cf-muted)]">{t(locale, 'visitsSubtitle')}</p>
+      <div className="page-title">
+        <div className="glyph">
+          <CalendarDays aria-hidden />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">{t(locale, 'visitsTitle')}</h1>
+          <p className="text-[var(--cf-muted)]">
+            {t(locale, 'visitsSubtitle')}
+          </p>
+        </div>
       </div>
 
       {error && (
@@ -136,86 +147,96 @@ export function VisitsClient({ locale }: { locale: Locale }) {
         </div>
       )}
 
-      {!loading && items.length === 0 && (
+      {!loading && !error && items.length === 0 && (
         <div className="cf-card p-8 text-center space-y-3">
           <h2 className="text-lg font-bold">{t(locale, 'visitsEmptyTitle')}</h2>
-          <p className="text-[var(--cf-muted)]">{t(locale, 'visitsEmptyBody')}</p>
+          <p className="text-[var(--cf-muted)]">
+            {t(locale, 'visitsEmptyBody')}
+          </p>
           <Link href={`/${locale}`} className="cf-btn-primary">
             {t(locale, 'navDirectory')}
           </Link>
         </div>
       )}
 
-      {!loading && items.length > 0 && (
+      {!loading && !error && items.length > 0 && (
         <ul className="space-y-4 list-none p-0 m-0">
-          {items.map((b) => (
-            <li
-              key={b.id}
-              className="cf-card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-            >
-              <div className="flex items-start gap-4 min-w-0">
-                <div className="px-4 py-3 rounded-xl bg-[var(--cf-action-soft)] text-[var(--cf-action)] text-center shrink-0">
-                  <div className="text-[11px] font-semibold">
-                    {t(locale, 'ticketLabel')}
+          {[...items]
+            .sort(
+              (a, b) =>
+                Number(b.status === 'confirmed') -
+                Number(a.status === 'confirmed'),
+            )
+            .map((b) => (
+              <li
+                key={b.id}
+                data-status={b.status}
+                className="cf-card visit p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+              >
+                <div className="flex items-start gap-4 min-w-0">
+                  <div className="stub px-4 py-3 rounded-xl bg-[var(--cf-action-soft)] text-[var(--cf-action)] text-center shrink-0">
+                    <div className="text-[11px] font-semibold">
+                      {t(locale, 'ticketLabel')}
+                    </div>
+                    <div className="text-2xl font-extrabold">
+                      <bdi>{b.ticketNumber}</bdi>
+                    </div>
                   </div>
-                  <div className="text-2xl font-extrabold">
-                    <bdi>{b.ticketNumber}</bdi>
+
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                          b.status === 'confirmed'
+                            ? 'bg-[var(--cf-action-soft)] text-[var(--cf-action)]'
+                            : b.status === 'canceled'
+                              ? 'bg-[var(--cf-danger-soft)] text-[var(--cf-danger)]'
+                              : 'bg-[var(--cf-canvas)] text-[var(--cf-muted)]'
+                        }`}
+                      >
+                        {statusLabel(b.status)}
+                      </span>
+                      <span className="text-sm font-semibold text-[var(--cf-muted)]">
+                        {t(locale, 'roomLabel')} <bdi>{b.room}</bdi>
+                      </span>
+                    </div>
+
+                    <h2 className="text-lg font-bold">
+                      <bdi>{b.doctorName}</bdi>
+                    </h2>
+                    <p className="text-sm font-medium">
+                      <bdi>{b.clinicName}</bdi>
+                    </p>
+                    <p className="text-sm text-[var(--cf-muted)]">
+                      <bdi>
+                        {formatLocalDate(b.start, locale, b.timeZone)} ·{' '}
+                        {formatLocalTime(b.start, b.timeZone)}
+                      </bdi>{' '}
+                      · <bdi>{formatDzd(b.feeCentimes, locale)}</bdi>
+                    </p>
+                    <p className="text-xs text-[var(--cf-muted)]">
+                      {b.status === 'confirmed' &&
+                        t(locale, 'checkinInstructions')}
+                    </p>
                   </div>
                 </div>
 
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                        b.status === 'confirmed'
-                          ? 'bg-[var(--cf-action-soft)] text-[var(--cf-action)]'
-                          : b.status === 'canceled'
-                            ? 'bg-[var(--cf-danger-soft)] text-[var(--cf-danger)]'
-                            : 'bg-[var(--cf-canvas)] text-[var(--cf-muted)]'
-                      }`}
+                {b.status === 'confirmed' && (
+                  <div className="shrink-0">
+                    <button
+                      type="button"
+                      disabled={cancelingId === b.id || offline}
+                      onClick={() => void onCancel(b)}
+                      className="cf-btn-danger"
                     >
-                      {statusLabel(b.status)}
-                    </span>
-                    <span className="text-sm font-semibold text-[var(--cf-muted)]">
-                      {t(locale, 'roomLabel')} <bdi>{b.room}</bdi>
-                    </span>
+                      {cancelingId === b.id
+                        ? t(locale, 'canceling')
+                        : t(locale, 'cancelVisit')}
+                    </button>
                   </div>
-
-                  <h2 className="text-lg font-bold">
-                    <bdi>{b.doctorName}</bdi>
-                  </h2>
-                  <p className="text-sm font-medium">
-                    <bdi>{b.clinicName}</bdi>
-                  </p>
-                  <p className="text-sm text-[var(--cf-muted)]">
-                    <bdi>
-                      {formatLocalDate(b.start, locale, b.timeZone)} ·{' '}
-                      {formatLocalTime(b.start, b.timeZone)}
-                    </bdi>{' '}
-                    · <bdi>{formatDzd(b.feeCentimes, locale)}</bdi>
-                  </p>
-                  <p className="text-xs text-[var(--cf-muted)]">
-                    {t(locale, 'checkinInstructions')}
-                  </p>
-                </div>
-              </div>
-
-              {b.status === 'confirmed' && (
-                <div className="shrink-0">
-                  <button
-                    type="button"
-                    disabled={cancelingId === b.id || offline}
-                    onClick={() => void onCancel(b)}
-                    className="cf-btn-danger"
-                  >
-                    {cancelingId === b.id
-                      ? t(locale, 'canceling')
-                      : t(locale, 'cancelVisit')}
-                  </button>
-                </div>
-              )}
-            </li>
-          ))}
+                )}
+              </li>
+            ))}
         </ul>
       )}
     </div>

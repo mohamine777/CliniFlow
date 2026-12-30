@@ -1,3 +1,5 @@
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/noto-sans-arabic';
 import type { Metadata } from 'next';
 import './globals.css';
 

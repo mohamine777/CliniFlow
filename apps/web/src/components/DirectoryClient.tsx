@@ -1,6 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useRef, useCallback, useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  Building2,
+  CalendarDays,
+  Clock3,
+  Languages,
+  MapPin,
+  RotateCcw,
+  Search,
+  Stethoscope,
+} from 'lucide-react';
+import { Avatar } from './Avatar';
+import { Coast } from './Coast';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -38,11 +51,14 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const request = useRef(0);
   const loadDirectory = useCallback(async () => {
+    const version = ++request.current;
     setLoading(true);
     setError(null);
     const qs = new URLSearchParams();
-    if (searchParams.get('wilaya')) qs.set('wilaya', searchParams.get('wilaya')!);
+    if (searchParams.get('wilaya'))
+      qs.set('wilaya', searchParams.get('wilaya')!);
     if (searchParams.get('specialty'))
       qs.set('specialty', searchParams.get('specialty')!);
     if (searchParams.get('date')) qs.set('date', searchParams.get('date')!);
@@ -51,11 +67,11 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
       const res = await apiFetch<DirectoryResponse>(
         `/directory${qs.toString() ? `?${qs.toString()}` : ''}`,
       );
-      setData(res);
+      if (request.current === version) setData(res);
     } catch {
-      setError(t(locale, 'errorNetwork'));
+      if (request.current === version) setError(t(locale, 'errorNetwork'));
     } finally {
-      setLoading(false);
+      if (request.current === version) setLoading(false);
     }
   }, [searchParams, locale]);
 
@@ -82,32 +98,67 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
     router.push(`/${locale}`);
   }
 
-  function specialtyLabel(
-    item: DirectoryItem['specialtyLabels'],
-  ): string {
+  function specialtyLabel(item: DirectoryItem['specialtyLabels']): string {
     if (locale === 'ar') return item.ar;
     if (locale === 'fr') return item.fr;
     return item.en;
   }
 
+  const copy = {
+    ar: {
+      title: 'ابحث عن طبيب',
+      accent: 'بالقرب منك',
+      sub: 'قارن الأسعار والمواعيد واحجز الوقت الذي يناسبك.',
+      results: 'نتائج البحث',
+      sort: 'الأقرب موعدًا',
+      fee: 'الأقل سعرًا',
+      clear: 'مسح الفلاتر',
+    },
+    fr: {
+      title: 'Trouvez un médecin',
+      accent: 'près de chez vous',
+      sub: 'Comparez les tarifs et réservez le créneau qui vous convient.',
+      results: 'Résultats',
+      sort: 'Disponibilité la plus proche',
+      fee: 'Tarif croissant',
+      clear: 'Effacer les filtres',
+    },
+    en: {
+      title: 'Find a doctor',
+      accent: 'near you',
+      sub: 'Compare fees and book a time that works for you.',
+      results: 'Search results',
+      sort: 'Earliest available',
+      fee: 'Lowest fee',
+      clear: 'Clear filters',
+    },
+  }[locale];
+  const [byFee, setByFee] = useState(false);
+  const items = [...(data?.items ?? [])].sort((a, b) =>
+    byFee
+      ? a.minFeeCentimes - b.minFeeCentimes
+      : (a.nextAvailableAt ?? 'Z').localeCompare(b.nextAvailableAt ?? 'Z'),
+  );
+  const appliedDate = searchParams.get('date');
   return (
-    <div className="space-y-6">
-      <section className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--cf-text)]">
-          {t(locale, 'directoryTitle')}
-        </h1>
-        <p className="text-[var(--cf-muted)]">{t(locale, 'directorySubtitle')}</p>
+    <div className="directory">
+      <section className="hero">
+        <Coast />
+        <div className="intro">
+          <h1>
+            {copy.title} <em>{copy.accent}</em>
+          </h1>
+          <p>{copy.sub}</p>
+        </div>
       </section>
 
-      <form
-        onSubmit={onSubmit}
-        className="cf-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
-      >
+      <form onSubmit={onSubmit} className="cf-card searchbar">
         <div>
           <label
             htmlFor="filter-wilaya"
             className="block text-sm font-semibold mb-1"
           >
+            <MapPin size={17} aria-hidden />
             {t(locale, 'filterWilaya')}
           </label>
           <select
@@ -130,6 +181,7 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
             htmlFor="filter-specialty"
             className="block text-sm font-semibold mb-1"
           >
+            <Stethoscope size={17} aria-hidden />
             {t(locale, 'filterSpecialty')}
           </label>
           <select
@@ -156,6 +208,7 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
             htmlFor="filter-date"
             className="block text-sm font-semibold mb-1"
           >
+            <CalendarDays size={17} aria-hidden />
             {t(locale, 'filterDate')}
           </label>
           <input
@@ -169,10 +222,17 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
 
         <div className="flex gap-2">
           <button type="submit" className="cf-btn-primary flex-1">
+            <Search size={19} aria-hidden />
             {t(locale, 'applyFilters')}
           </button>
-          <button type="button" onClick={onReset} className="cf-btn-secondary">
-            {t(locale, 'resetFilters')}
+          <button
+            type="button"
+            onClick={onReset}
+            title={copy.clear}
+            aria-label={copy.clear}
+            className="cf-btn-secondary reset"
+          >
+            <RotateCcw size={18} aria-hidden />
           </button>
         </div>
       </form>
@@ -204,99 +264,129 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
 
       {!loading && !error && data && data.items.length === 0 && (
         <div className="cf-card p-8 text-center space-y-2">
+          <Search className="mx-auto text-teal-700" aria-hidden />
           <h2 className="text-lg font-bold">{t(locale, 'noResultsTitle')}</h2>
           <p className="text-[var(--cf-muted)]">{t(locale, 'noResultsBody')}</p>
+          <button className="cf-btn-secondary" onClick={onReset}>
+            {copy.clear}
+          </button>
         </div>
       )}
 
       {!loading && !error && data && data.items.length > 0 && (
-        <ul className="grid grid-cols-1 gap-4 list-none p-0 m-0">
-          {data.items.map((item) => {
-            const href = `/${locale}/affiliations/${item.affiliationId}${
-              date ? `?date=${encodeURIComponent(date)}` : ''
-            }`;
-            return (
-              <li
-                key={item.affiliationId}
-                className="cf-card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
-              >
-                <div className="space-y-2 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--cf-action-soft)] text-[var(--cf-action)]">
-                      {specialtyLabel(item.specialtyLabels)}
-                    </span>
-                    <span className="text-xs font-semibold text-[var(--cf-muted)]">
-                      {item.wilaya} · {item.commune}
-                    </span>
-                    {item.defaultRoom && (
-                      <span className="text-xs font-semibold text-[var(--cf-muted)]">
-                        · {t(locale, 'roomLabel')} <bdi>{item.defaultRoom}</bdi>
-                      </span>
-                    )}
+        <>
+          <div className="results-bar">
+            <h2 aria-live="polite">
+              {copy.results} <span>{items.length}</span>
+            </h2>
+            <select
+              aria-label={
+                { ar: 'ترتيب حسب', fr: 'Trier par', en: 'Sort by' }[locale]
+              }
+              value={byFee ? 'fee' : 'time'}
+              onChange={(e) => setByFee(e.target.value === 'fee')}
+            >
+              <option value="time">{copy.sort}</option>
+              <option value="fee">{copy.fee}</option>
+            </select>
+          </div>
+          <ul className="results">
+            {items.map((item) => {
+              const href = `/${locale}/affiliations/${item.affiliationId}${appliedDate ? '?date=' + encodeURIComponent(appliedDate) : ''}`;
+              return (
+                <li key={item.affiliationId} className="cf-card result">
+                  <div className="person">
+                    <Avatar
+                      name={item.doctorName}
+                      specialty={item.specialtyCode}
+                    />
+                    <div>
+                      <h3>
+                        <Link href={href}>
+                          <bdi>{item.doctorName}</bdi>
+                        </Link>
+                      </h3>
+                      <p className="specialty">
+                        {specialtyLabel(item.specialtyLabels)}
+                      </p>
+                      <p className="detail">
+                        <Languages aria-hidden size={16} />
+                        <bdi dir="ltr">
+                          {item.languages.join(' · ').toUpperCase()}
+                        </bdi>
+                      </p>
+                    </div>
                   </div>
-
-                  <h2 className="text-xl font-bold text-[var(--cf-text)]">
-                    <bdi>{item.doctorName}</bdi>
-                  </h2>
-                  <p className="text-sm font-semibold text-[var(--cf-text)]">
-                    <bdi>{item.clinicName}</bdi>
-                  </p>
-                  <p className="text-sm text-[var(--cf-muted)]">{item.address}</p>
-
-                  <div className="flex flex-wrap items-center gap-4 text-sm text-[var(--cf-muted)] pt-1">
-                    <span>
-                      {t(locale, 'feeLabel')}:{' '}
-                      <strong className="text-[var(--cf-text)]">
+                  <div className="clinic">
+                    <p className="detail">
+                      <Building2 size={17} aria-hidden />
+                      <strong>
+                        <bdi>{item.clinicName}</bdi>
+                      </strong>
+                    </p>
+                    <p className="detail">
+                      <MapPin size={17} aria-hidden />
+                      <bdi>
+                        {item.address}
+                        {!item.address.includes(item.commune) &&
+                          ' · ' + item.commune}
+                        {item.commune !== item.wilaya && ' · ' + item.wilaya}
+                      </bdi>
+                    </p>
+                    <p className="detail">
+                      <span>{t(locale, 'feeLabel')}</span>
+                      <strong>
                         <bdi>{formatDzd(item.minFeeCentimes, locale)}</bdi>
                       </strong>
-                    </span>
-                    <span>
-                      {t(locale, 'languagesLabel')}:{' '}
-                      <strong className="text-[var(--cf-text)] uppercase">
-                        <bdi>{item.languages.join(', ')}</bdi>
-                      </strong>
-                    </span>
+                      {item.defaultRoom && (
+                        <span>
+                          {' '}
+                          · {t(locale, 'roomLabel')}{' '}
+                          <bdi>{item.defaultRoom}</bdi>
+                        </span>
+                      )}
+                    </p>
                   </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-[var(--cf-border)]">
-                  <div className="text-start lg:text-end">
-                    <div className="text-xs text-[var(--cf-muted)]">
-                      {t(locale, 'nextAvailable')}
-                    </div>
+                  <div className="availability">
                     {item.nextAvailableAt ? (
                       <>
-                        <div className="font-bold text-[var(--cf-action)]">
+                        <p>
+                          <Clock3 size={15} aria-hidden />
+                          {t(locale, 'nextAvailable')}
+                        </p>
+                        <strong>
                           <bdi>
                             {formatLocalDate(
                               item.nextAvailableAt,
                               locale,
                               item.timeZone,
                             )}{' '}
-                            · {formatLocalTime(item.nextAvailableAt, item.timeZone)}
+                            ·{' '}
+                            {formatLocalTime(
+                              item.nextAvailableAt,
+                              item.timeZone,
+                            )}
                           </bdi>
-                        </div>
-                        <div className="text-xs text-[var(--cf-muted)]">
+                        </strong>
+                        <span className="seat-count">
                           {t(locale, 'availableSeats', {
                             count: item.availableCount,
                           })}
-                        </div>
+                        </span>
                       </>
                     ) : (
-                      <div className="text-sm text-[var(--cf-muted)]">
-                        {t(locale, 'noSlotsForDate')}
-                      </div>
+                      <p>{t(locale, 'noSlotsForDate')}</p>
                     )}
+                    <Link href={href} className="cf-btn-primary">
+                      {t(locale, 'viewTimes')}
+                      <ArrowRight className="forward" size={17} aria-hidden />
+                    </Link>
                   </div>
-
-                  <Link href={href} className="cf-btn-primary whitespace-nowrap">
-                    {t(locale, 'viewTimes')}
-                  </Link>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );

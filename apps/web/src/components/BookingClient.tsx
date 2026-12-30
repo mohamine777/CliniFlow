@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useRef, useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, CalendarDays, Clock3, Sun, Sunset } from 'lucide-react';
+import { Avatar } from './Avatar';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -46,10 +48,14 @@ export function BookingClient({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<BookingResponse | null>(null);
-  const [pendingKey, setPendingKey] = useState<string>(() => newIdempotencyKey());
+  const [pendingKey, setPendingKey] = useState<string>(() =>
+    newIdempotencyKey(),
+  );
 
+  const request = useRef(0);
   const loadSlots = useCallback(
     async (dateParam: string) => {
+      const version = ++request.current;
       setLoading(true);
       setLoadError(null);
       try {
@@ -57,16 +63,18 @@ export function BookingClient({
         const data = await apiFetch<SlotsPayload>(
           `/affiliations/${affiliationId}/slots${qs}`,
         );
+        if (request.current !== version) return;
         setPayload(data);
         setSelectedSlot(null);
       } catch (err) {
+        if (request.current !== version) return;
         if (err instanceof ApiClientError && err.status === 404) {
           setLoadError(t(locale, 'errorNotFound'));
         } else {
           setLoadError(t(locale, 'errorNetwork'));
         }
       } finally {
-        setLoading(false);
+        if (request.current === version) setLoading(false);
       }
     },
     [affiliationId, locale],
@@ -131,6 +139,7 @@ export function BookingClient({
     return (
       <div className="space-y-4">
         <Link href={`/${locale}`} className="cf-btn-secondary">
+          <ArrowLeft size={16} aria-hidden className="forward" />
           {t(locale, 'backToDirectory')}
         </Link>
         <div
@@ -162,7 +171,7 @@ export function BookingClient({
 
   if (confirmed) {
     return (
-      <div className="max-w-xl mx-auto cf-card p-6 space-y-5 text-center">
+      <div className="receipt max-w-xl mx-auto cf-card p-6 space-y-5 text-center">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[var(--cf-action-soft)] text-[var(--cf-action)] text-2xl font-bold mx-auto">
           ✓
         </div>
@@ -217,39 +226,62 @@ export function BookingClient({
   return (
     <div className="space-y-6">
       <Link href={`/${locale}`} className="cf-btn-secondary text-sm">
+        <ArrowLeft size={16} aria-hidden className="forward" />
         {t(locale, 'backToDirectory')}
       </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-5">
-          <section className="cf-card p-5 space-y-2">
-            <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--cf-action-soft)] text-[var(--cf-action)]">
-              {specLabel}
-            </span>
-            <h1 className="text-2xl font-bold">
-              <bdi>{affiliation.doctorName}</bdi>
-            </h1>
-            <p className="font-semibold">
-              <bdi>{affiliation.clinicName}</bdi>
-            </p>
-            <p className="text-sm text-[var(--cf-muted)]">
-              {affiliation.address} ({affiliation.wilaya})
-            </p>
-            <p className="text-sm text-[var(--cf-muted)]">
-              {t(locale, 'languagesLabel')}:{' '}
-              <strong className="uppercase text-[var(--cf-text)]">
-                <bdi>{affiliation.languages.join(', ')}</bdi>
-              </strong>
-            </p>
+          <section className="cf-card profile p-5">
+            <Avatar
+              name={affiliation.doctorName}
+              specialty={affiliation.specialtyCode}
+            />
+            <div className="space-y-2">
+              <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--cf-action-soft)] text-[var(--cf-action)]">
+                {specLabel}
+              </span>
+              <h1 className="text-2xl font-bold">
+                <bdi>{affiliation.doctorName}</bdi>
+              </h1>
+              <p className="font-semibold">
+                <bdi>{affiliation.clinicName}</bdi>
+              </p>
+              <p className="text-sm text-[var(--cf-muted)]">
+                <bdi>
+                  {affiliation.address}
+                  {!affiliation.address.includes(affiliation.wilaya) &&
+                    ' · ' + affiliation.wilaya}
+                </bdi>
+              </p>
+              <p className="text-sm text-[var(--cf-muted)]">
+                {t(locale, 'languagesLabel')}:{' '}
+                <strong className="uppercase text-[var(--cf-text)]">
+                  <bdi>{affiliation.languages.join(', ')}</bdi>
+                </strong>
+              </p>
+            </div>
           </section>
 
-          <section className="cf-card p-5 space-y-4">
+          <section className="cf-card p-5 space-y-4" aria-busy={loading}>
+            <h2 className="icon-line">
+              <CalendarDays size={20} aria-hidden />
+              {t(locale, 'viewTimes')}
+            </h2>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setSelectedDate('')}
+                disabled={submitting}
+                aria-pressed={!selectedDate}
+                onClick={() => {
+                  setSelectedSlot(null);
+                  setSelectedDate('');
+                  setSubmitError(null);
+                }}
                 className={
-                  selectedDate === '' ? 'cf-btn-primary text-sm' : 'cf-btn-secondary text-sm'
+                  selectedDate === ''
+                    ? 'cf-btn-primary text-sm'
+                    : 'cf-btn-secondary text-sm'
                 }
               >
                 {t(locale, 'nextAvailable')}
@@ -258,19 +290,33 @@ export function BookingClient({
                 <button
                   key={d}
                   type="button"
-                  onClick={() => setSelectedDate(d)}
+                  disabled={submitting}
+                  aria-pressed={selectedDate === d}
+                  onClick={() => {
+                    setSelectedSlot(null);
+                    setSelectedDate(d);
+                    setSubmitError(null);
+                  }}
                   className={
                     selectedDate === d
                       ? 'cf-btn-primary text-sm'
                       : 'cf-btn-secondary text-sm'
                   }
                 >
-                  <bdi>{d}</bdi>
+                  <bdi>
+                    {formatLocalDate(
+                      d + 'T12:00:00Z',
+                      locale,
+                      affiliation.timeZone,
+                    )}
+                  </bdi>
                 </button>
               ))}
             </div>
 
-            {slots.length === 0 ? (
+            {loading ? (
+              <p role="status">{t(locale, 'loading')}</p>
+            ) : slots.length === 0 ? (
               <p className="text-[var(--cf-muted)] py-4">
                 {t(locale, 'noSlotsForDate')}
               </p>
@@ -279,6 +325,7 @@ export function BookingClient({
                 {morningSlots.length > 0 && (
                   <div className="space-y-2">
                     <h2 className="text-sm font-bold text-[var(--cf-muted)]">
+                      <Sun size={17} className="inline" aria-hidden />{' '}
                       {t(locale, 'morningSlots')}
                     </h2>
                     <div className="flex flex-wrap gap-2">
@@ -289,6 +336,7 @@ export function BookingClient({
                             key={slot.slotId}
                             type="button"
                             aria-pressed={selected}
+                            disabled={submitting}
                             onClick={() => {
                               setSelectedSlot(slot);
                               setSubmitError(null);
@@ -300,7 +348,9 @@ export function BookingClient({
                                 : 'bg-[var(--cf-surface)] text-[var(--cf-text)] border-[var(--cf-border)] hover:border-[var(--cf-action)]'
                             }`}
                           >
-                            <bdi>{formatLocalTime(slot.startsAt, slot.timeZone)}</bdi>
+                            <bdi>
+                              {formatLocalTime(slot.startsAt, slot.timeZone)}
+                            </bdi>
                           </button>
                         );
                       })}
@@ -311,6 +361,7 @@ export function BookingClient({
                 {afternoonSlots.length > 0 && (
                   <div className="space-y-2">
                     <h2 className="text-sm font-bold text-[var(--cf-muted)]">
+                      <Sunset size={17} className="inline" aria-hidden />{' '}
                       {t(locale, 'afternoonSlots')}
                     </h2>
                     <div className="flex flex-wrap gap-2">
@@ -321,6 +372,7 @@ export function BookingClient({
                             key={slot.slotId}
                             type="button"
                             aria-pressed={selected}
+                            disabled={submitting}
                             onClick={() => {
                               setSelectedSlot(slot);
                               setSubmitError(null);
@@ -332,7 +384,9 @@ export function BookingClient({
                                 : 'bg-[var(--cf-surface)] text-[var(--cf-text)] border-[var(--cf-border)] hover:border-[var(--cf-action)]'
                             }`}
                           >
-                            <bdi>{formatLocalTime(slot.startsAt, slot.timeZone)}</bdi>
+                            <bdi>
+                              {formatLocalTime(slot.startsAt, slot.timeZone)}
+                            </bdi>
                           </button>
                         );
                       })}
@@ -344,8 +398,11 @@ export function BookingClient({
           </section>
         </div>
 
-        <aside className="cf-card p-5 space-y-4 lg:sticky lg:top-4">
-          <h2 className="text-lg font-bold">{t(locale, 'bookingSummary')}</h2>
+        <aside className="summary cf-card p-5 space-y-4 lg:sticky lg:top-4">
+          <h2 className="icon-line">
+            <Clock3 size={20} aria-hidden />
+            {t(locale, 'bookingSummary')}
+          </h2>
 
           {submitError && (
             <div
@@ -359,7 +416,9 @@ export function BookingClient({
           {selectedSlot ? (
             <div className="space-y-2 text-sm">
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-muted)]">{t(locale, 'filterDate')}</span>
+                <span className="text-[var(--cf-muted)]">
+                  {t(locale, 'filterDate')}
+                </span>
                 <strong className="text-end">
                   <bdi>
                     {formatLocalDate(
@@ -372,7 +431,7 @@ export function BookingClient({
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-[var(--cf-muted)]">
-                  {t(locale, 'nextAvailable')}
+                  {{ ar: 'الوقت', fr: 'Heure', en: 'Time' }[locale]}
                 </span>
                 <strong>
                   <bdi>
@@ -400,14 +459,20 @@ export function BookingClient({
             </div>
           ) : (
             <p className="text-sm text-[var(--cf-muted)]">
-              {t(locale, 'chooseAnotherSlot')}
+              {
+                {
+                  ar: 'اختر وقتًا من المواعيد المتاحة.',
+                  fr: 'Sélectionnez un horaire disponible.',
+                  en: 'Select an available time.',
+                }[locale]
+              }
             </p>
           )}
 
           {session ? (
             <button
               type="button"
-              disabled={!selectedSlot || submitting || offline}
+              disabled={!selectedSlot || loading || submitting || offline}
               onClick={() => void onConfirmBooking()}
               className="cf-btn-primary w-full"
             >

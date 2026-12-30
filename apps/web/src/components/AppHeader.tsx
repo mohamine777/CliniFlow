@@ -1,5 +1,13 @@
 'use client';
 
+import {
+  CalendarDays,
+  Globe2,
+  Hospital,
+  LogOut,
+  Search,
+  UserRound,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { SUPPORTED_LOCALES, t, type Locale } from '@cliniflow/contracts';
@@ -44,91 +52,87 @@ export function AppHeader({ locale }: { locale: Locale }) {
           {t(locale, 'offline', { time: nowTime })}
         </div>
       )}
-      <header className="bg-[var(--cf-surface)] border-b border-[var(--cf-border)]">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href={`/${locale}`}
-              className="flex items-center gap-2 font-bold text-lg text-[var(--cf-text)] no-underline shrink-0"
-            >
-              <span
-                aria-hidden="true"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--cf-action)] text-white font-bold"
-              >
-                +
-              </span>
-              <span>{t(locale, 'brand')}</span>
-            </Link>
-            <span className="hidden sm:inline-block text-xs font-semibold px-2 py-1 rounded-full bg-[var(--cf-action-soft)] text-[var(--cf-action)]">
-              {t(locale, 'syntheticBadge')}
+      <header className="mast">
+        <div className="mast-inner">
+          <Link className="wordmark" href={`/${locale}`} dir="ltr">
+            <svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40">
+              <rect width="40" height="40" rx="13" fill="#006b60" />
+              <path
+                d="M20 8v24M8 20h24"
+                stroke="white"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+              <path d="M20 20Q21 6 34 6Q34 19 20 20" fill="#b7ee98" />
+            </svg>
+            <span>
+              Clini<strong>Flow</strong>
             </span>
-          </div>
-
+            <span className="demo-badge">
+              {{ ar: 'تجريبي', fr: 'Démo', en: 'Demo' }[locale]}
+            </span>
+          </Link>
           <nav
-            aria-label="Primary"
-            className="flex flex-wrap items-center gap-2 text-sm font-semibold"
+            aria-label={
+              {
+                ar: 'القائمة الرئيسية',
+                fr: 'Navigation principale',
+                en: 'Main navigation',
+              }[locale]
+            }
           >
-            <Link
-              href={`/${locale}`}
-              className="min-h-[44px] px-3 inline-flex items-center rounded-xl text-[var(--cf-text)] hover:bg-[var(--cf-action-soft)]"
-            >
-              {t(locale, 'navDirectory')}
-            </Link>
-            <Link
-              href={`/${locale}/visits`}
-              className="min-h-[44px] px-3 inline-flex items-center rounded-xl text-[var(--cf-text)] hover:bg-[var(--cf-action-soft)]"
-            >
-              {t(locale, 'navVisits')}
-            </Link>
-            <Link
-              href={`/${locale}/admin`}
-              className="min-h-[44px] px-3 inline-flex items-center rounded-xl text-[var(--cf-text)] hover:bg-[var(--cf-action-soft)]"
-            >
-              {t(locale, 'navAdmin')}
-            </Link>
+            {(
+              [
+                ['', 'navDirectory', Search],
+                ['/visits', 'navVisits', CalendarDays],
+                ['/admin', 'navAdmin', Hospital],
+              ] as const
+            ).map(([slug, key, Icon]) => {
+              const href = `/${locale}${slug}`;
+              const active =
+                pathname === href ||
+                (!slug && pathname.startsWith(href + '/affiliations/'));
+              return (
+                <Link
+                  key={key}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <Icon size={17} aria-hidden />
+                  {t(locale, key)}
+                </Link>
+              );
+            })}
           </nav>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label={t(locale, 'languageSwitch')}
-              className="inline-flex rounded-xl border border-[var(--cf-border)] overflow-hidden"
-            >
-              {SUPPORTED_LOCALES.map((loc) => (
-                <button
-                  key={loc}
-                  type="button"
-                  onClick={() => switchLocale(loc)}
-                  aria-pressed={loc === locale}
-                  className={`min-h-[44px] px-3 text-xs font-bold uppercase cursor-pointer ${
-                    loc === locale
-                      ? 'bg-[var(--cf-action)] text-white'
-                      : 'bg-[var(--cf-surface)] text-[var(--cf-muted)] hover:bg-[var(--cf-canvas)]'
-                  }`}
-                >
-                  {loc}
-                </button>
-              ))}
-            </div>
-
+          <div className="tools">
+            <label className="locale">
+              <Globe2 size={17} aria-hidden />
+              <select
+                value={locale}
+                aria-label={t(locale, 'languageSwitch')}
+                onChange={(e) => switchLocale(e.target.value as Locale)}
+              >
+                {SUPPORTED_LOCALES.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </label>
             {session ? (
-              <div className="flex items-center gap-2">
-                <span className="hidden md:inline text-xs text-[var(--cf-muted)]">
-                  {t(locale, 'signedInAs')}{' '}
-                  <strong className="text-[var(--cf-text)]">
-                    <bdi>{session.user.identifier}</bdi>
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="cf-btn-secondary text-sm"
-                >
-                  {t(locale, 'navLogout')}
-                </button>
-              </div>
+              <button
+                type="button"
+                className="cf-btn-secondary"
+                title={session.user.identifier}
+                onClick={() => void logout()}
+              >
+                <LogOut size={16} aria-hidden />
+                <span>{t(locale, 'navLogout')}</span>
+                <span className="sr-only">{session.user.identifier}</span>
+              </button>
             ) : (
-              <Link href={`/${locale}/login`} className="cf-btn-primary text-sm">
+              <Link className="cf-btn-primary" href={`/${locale}/login`}>
+                <UserRound size={16} aria-hidden />
                 {t(locale, 'navLogin')}
               </Link>
             )}
