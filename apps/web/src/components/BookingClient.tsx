@@ -37,6 +37,13 @@ export function BookingClient({
   affiliationId: string;
 }) {
   const searchParams = useSearchParams();
+  const backParams = new URLSearchParams();
+  for (const key of ['wilaya', 'specialty', 'date', 'search']) {
+    const value = searchParams.get(key);
+    if (value) backParams.set(key, value);
+  }
+  const backHref =
+    '/' + locale + (backParams.size ? '?' + backParams.toString() : '');
   const initialDate = searchParams.get('date') ?? '';
   const { session, offline } = useAuth();
 
@@ -138,7 +145,7 @@ export function BookingClient({
   if (loadError) {
     return (
       <div className="space-y-4">
-        <Link href={`/${locale}`} className="cf-btn-secondary">
+        <Link href={backHref} className="cf-btn-secondary">
           <ArrowLeft size={16} aria-hidden className="forward" />
           {t(locale, 'backToDirectory')}
         </Link>
@@ -155,10 +162,12 @@ export function BookingClient({
   if (!payload) return null;
 
   const { affiliation, slots, availableDates } = payload;
-  const morningSlots = slots.filter(
+  const visibleDay = selectedDate || slots[0]?.localDate;
+  const visibleSlots = slots.filter((slot) => slot.localDate === visibleDay);
+  const morningSlots = visibleSlots.filter(
     (s) => getLocalHour(s.startsAt, s.timeZone) < 12,
   );
-  const afternoonSlots = slots.filter(
+  const afternoonSlots = visibleSlots.filter(
     (s) => getLocalHour(s.startsAt, s.timeZone) >= 12,
   );
 
@@ -224,14 +233,14 @@ export function BookingClient({
   }
 
   return (
-    <div className="space-y-6">
-      <Link href={`/${locale}`} className="cf-btn-secondary text-sm">
+    <div className="space-y-6 scheduler">
+      <Link href={backHref} className="cf-btn-secondary text-sm">
         <ArrowLeft size={16} aria-hidden className="forward" />
         {t(locale, 'backToDirectory')}
       </Link>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-5">
+      <div className="schedule-grid">
+        <div className="space-y-5 min-w-0">
           <section className="cf-card profile p-5">
             <Avatar
               name={affiliation.doctorName}
@@ -268,7 +277,7 @@ export function BookingClient({
               <CalendarDays size={20} aria-hidden />
               {t(locale, 'viewTimes')}
             </h2>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="day-rail">
               <button
                 type="button"
                 disabled={submitting}
@@ -291,14 +300,14 @@ export function BookingClient({
                   key={d}
                   type="button"
                   disabled={submitting}
-                  aria-pressed={selectedDate === d}
+                  aria-pressed={visibleDay === d}
                   onClick={() => {
                     setSelectedSlot(null);
                     setSelectedDate(d);
                     setSubmitError(null);
                   }}
                   className={
-                    selectedDate === d
+                    visibleDay === d
                       ? 'cf-btn-primary text-sm'
                       : 'cf-btn-secondary text-sm'
                   }
@@ -316,7 +325,7 @@ export function BookingClient({
 
             {loading ? (
               <p role="status">{t(locale, 'loading')}</p>
-            ) : slots.length === 0 ? (
+            ) : visibleSlots.length === 0 ? (
               <p className="text-[var(--cf-muted)] py-4">
                 {t(locale, 'noSlotsForDate')}
               </p>
@@ -328,12 +337,14 @@ export function BookingClient({
                       <Sun size={17} className="inline" aria-hidden />{' '}
                       {t(locale, 'morningSlots')}
                     </h2>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="times">
                       {morningSlots.map((slot) => {
-                        const selected = selectedSlot?.slotId === slot.slotId;
+                        const selected =
+                          selectedSlot?.slotId === slot.slotId &&
+                          selectedSlot.serviceId === slot.serviceId;
                         return (
                           <button
-                            key={slot.slotId}
+                            key={slot.slotId + slot.serviceId}
                             type="button"
                             aria-pressed={selected}
                             disabled={submitting}
@@ -364,12 +375,14 @@ export function BookingClient({
                       <Sunset size={17} className="inline" aria-hidden />{' '}
                       {t(locale, 'afternoonSlots')}
                     </h2>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="times">
                       {afternoonSlots.map((slot) => {
-                        const selected = selectedSlot?.slotId === slot.slotId;
+                        const selected =
+                          selectedSlot?.slotId === slot.slotId &&
+                          selectedSlot.serviceId === slot.serviceId;
                         return (
                           <button
-                            key={slot.slotId}
+                            key={slot.slotId + slot.serviceId}
                             type="button"
                             aria-pressed={selected}
                             disabled={submitting}
@@ -398,12 +411,20 @@ export function BookingClient({
           </section>
         </div>
 
-        <aside className="summary cf-card p-5 space-y-4 lg:sticky lg:top-4">
+        <aside className="summary cf-card p-5 space-y-4">
           <h2 className="icon-line">
             <Clock3 size={20} aria-hidden />
             {t(locale, 'bookingSummary')}
           </h2>
 
+          <div className="summary-name">
+            <strong>
+              <bdi>{affiliation.doctorName}</bdi>
+            </strong>
+            <p>
+              <bdi>{affiliation.clinicName}</bdi>
+            </p>
+          </div>
           {submitError && (
             <div
               role="alert"

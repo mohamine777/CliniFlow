@@ -13,7 +13,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
-import { Coast } from './Coast';
+import { Waves } from './Waves';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -88,7 +88,7 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
     if (wilaya) qs.set('wilaya', wilaya);
     if (specialty) qs.set('specialty', specialty);
     if (date) qs.set('date', date);
-    router.push(`/${locale}${qs.toString() ? `?${qs.toString()}` : ''}`);
+    router.push(`/${locale}?${qs.toString() || 'search=all'}`);
   }
 
   function onReset() {
@@ -139,11 +139,21 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
       ? a.minFeeCentimes - b.minFeeCentimes
       : (a.nextAvailableAt ?? 'Z').localeCompare(b.nextAvailableAt ?? 'Z'),
   );
-  const appliedDate = searchParams.get('date');
+  const applied = searchParams.toString();
   return (
-    <div className="directory">
+    <div className={searchParams.size ? 'directory filtered' : 'directory'}>
       <section className="hero">
-        <Coast />
+        <Waves />
+        <span className="hero-stamp">
+          <CalendarDays size={15} aria-hidden />
+          {
+            {
+              ar: 'حجز المواعيد عبر الإنترنت',
+              fr: 'Prise de rendez-vous en ligne',
+              en: 'Online appointment booking',
+            }[locale]
+          }
+        </span>
         <div className="intro">
           <h1>
             {copy.title} <em>{copy.accent}</em>
@@ -264,7 +274,7 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
 
       {!loading && !error && data && data.items.length === 0 && (
         <div className="cf-card p-8 text-center space-y-2">
-          <Search className="mx-auto text-teal-700" aria-hidden />
+          <Search className="mx-auto text-blue-700" aria-hidden />
           <h2 className="text-lg font-bold">{t(locale, 'noResultsTitle')}</h2>
           <p className="text-[var(--cf-muted)]">{t(locale, 'noResultsBody')}</p>
           <button className="cf-btn-secondary" onClick={onReset}>
@@ -292,7 +302,7 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
           </div>
           <ul className="results">
             {items.map((item) => {
-              const href = `/${locale}/affiliations/${item.affiliationId}${appliedDate ? '?date=' + encodeURIComponent(appliedDate) : ''}`;
+              const href = `/${locale}/affiliations/${item.affiliationId}${applied ? '?' + applied : ''}`;
               return (
                 <li key={item.affiliationId} className="cf-card result">
                   <div className="person">

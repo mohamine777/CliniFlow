@@ -52,18 +52,31 @@ export function AppHeader({ locale }: { locale: Locale }) {
           {t(locale, 'offline', { time: nowTime })}
         </div>
       )}
-      <header className="mast">
+      <header
+        className={
+          pathname.includes('/affiliations/') || pathname.endsWith('/admin')
+            ? 'mast workspace'
+            : 'mast'
+        }
+      >
         <div className="mast-inner">
           <Link className="wordmark" href={`/${locale}`} dir="ltr">
-            <svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40">
-              <rect width="40" height="40" rx="13" fill="#006b60" />
+            <svg
+              aria-hidden="true"
+              width="36"
+              height="36"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 40 40"
+            >
+              <rect width="40" height="40" rx="13" fill="#1956de" />
               <path
-                d="M20 8v24M8 20h24"
+                d="M6 21h7l5-13 6 24 4-11h6"
                 stroke="white"
-                strokeWidth="7"
+                strokeWidth="3.3"
+                fill="none"
                 strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <path d="M20 20Q21 6 34 6Q34 19 20 20" fill="#b7ee98" />
             </svg>
             <span>
               Clini<strong>Flow</strong>

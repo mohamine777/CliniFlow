@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
 import Link from 'next/link';
 import {
   formatDzd,
@@ -120,7 +120,7 @@ export function VisitsClient({ locale }: { locale: Locale }) {
 
   return (
     <div className="space-y-6">
-      <div className="page-title">
+      <div className="page-title patient-heading">
         <div className="glyph">
           <CalendarDays aria-hidden />
         </div>
@@ -130,6 +130,18 @@ export function VisitsClient({ locale }: { locale: Locale }) {
             {t(locale, 'visitsSubtitle')}
           </p>
         </div>
+        {items.length > 0 && (
+          <Link href={`/${locale}`} className="cf-btn-primary">
+            <Plus size={17} aria-hidden />
+            {
+              {
+                fr: 'Nouveau rendez-vous',
+                ar: 'موعد جديد',
+                en: 'New appointment',
+              }[locale]
+            }
+          </Link>
+        )}
       </div>
 
       {error && (
@@ -160,7 +172,7 @@ export function VisitsClient({ locale }: { locale: Locale }) {
       )}
 
       {!loading && !error && items.length > 0 && (
-        <ul className="space-y-4 list-none p-0 m-0">
+        <ul className="visit-grid">
           {[...items]
             .sort(
               (a, b) =>
@@ -168,12 +180,8 @@ export function VisitsClient({ locale }: { locale: Locale }) {
                 Number(a.status === 'confirmed'),
             )
             .map((b) => (
-              <li
-                key={b.id}
-                data-status={b.status}
-                className="cf-card visit p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-              >
-                <div className="flex items-start gap-4 min-w-0">
+              <li key={b.id} data-status={b.status} className="cf-card visit">
+                <div className="visit-body">
                   <div className="stub px-4 py-3 rounded-xl bg-[var(--cf-action-soft)] text-[var(--cf-action)] text-center shrink-0">
                     <div className="text-[11px] font-semibold">
                       {t(locale, 'ticketLabel')}

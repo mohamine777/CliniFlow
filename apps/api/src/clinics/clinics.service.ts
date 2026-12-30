@@ -37,7 +37,7 @@ export class ClinicsService {
   }
 
   async getOverview(session: AuthSession, clinicId: string) {
-    this.requireMembership(session, clinicId, [
+    const membership = this.requireMembership(session, clinicId, [
       'clinic_admin',
       'secretary',
       'doctor',
@@ -74,7 +74,22 @@ export class ClinicsService {
           [clinicId],
         );
 
+        // Only operational information, scoped to the active clinic and practitioner.
+        const ownSchedule = membership.roles.includes('doctor') && !membership.roles.includes('clinic_admin') && !membership.roles.includes('secretary');
+        const upcoming = await client.query<{start: Date; practitioner: string; room: string}>(
+          `SELECT a.starts_at AS start, p.display_name AS practitioner, r.code AS room
+             FROM appointments a
+             JOIN shifts s ON (s.clinic_id, s.id) = (a.clinic_id, a.shift_id)
+             JOIN rooms r ON (r.clinic_id, r.id) = (s.clinic_id, s.room_id)
+             JOIN affiliations f ON (f.clinic_id, f.id) = (s.clinic_id, s.affiliation_id)
+             JOIN practitioners p ON p.id = f.practitioner_id
+            WHERE a.clinic_id = $1 AND a.status = 'confirmed' AND a.starts_at >= $2
+              AND ($3::uuid IS NULL OR p.user_id = $3)
+            ORDER BY a.starts_at, a.id LIMIT 8`,
+          [clinicId, this.db.clock.now().toISOString(), ownSchedule ? session.userId : null],
+        );
         return {
+          upcoming: upcoming.rows,
           clinic: {
             id: clinic.id,
             slug: clinic.slug,

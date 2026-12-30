@@ -4,10 +4,16 @@ import { useEffect, useState } from 'react';
 import { Hospital, MapPin, UsersRound, CalendarCheck } from 'lucide-react';
 import Link from 'next/link';
 import { t, type Locale } from '@cliniflow/contracts';
-import { apiFetch, ApiClientError } from '@/lib/api';
+import {
+  formatLocalDate,
+  formatLocalTime,
+  apiFetch,
+  ApiClientError,
+} from '@/lib/api';
 import { useAuth } from './AuthProvider';
 
 interface ClinicOverview {
+  upcoming: { start: string; practitioner: string; room: string }[];
   clinic: {
     id: string;
     name: string;
@@ -99,15 +105,29 @@ export function AdminClient({ locale }: { locale: Locale }) {
     );
   }
 
+  const roles =
+    session.memberships.find((m) => m.clinicId === selectedClinicId)?.roles ??
+    [];
+  const label = roles.includes('clinic_admin')
+    ? { ar: 'إدارة العيادة', fr: 'Administration', en: 'Clinic administration' }
+    : roles.includes('secretary')
+      ? { ar: 'الاستقبال', fr: 'Accueil de la clinique', en: 'Reception' }
+      : { ar: 'مساحة الطبيب', fr: 'Espace médecin', en: 'Doctor workspace' };
+  const mine =
+    roles.includes('doctor') &&
+    !roles.includes('clinic_admin') &&
+    !roles.includes('secretary');
   return (
-    <div className="space-y-6">
+    <div className="staff space-y-6">
       <div className="page-title">
         <div className="glyph">
           <Hospital aria-hidden />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">{t(locale, 'adminTitle')}</h1>
-          <p className="text-[var(--cf-muted)]">{t(locale, 'adminSubtitle')}</p>
+          <h1 className="text-2xl font-bold">{label[locale]}</h1>
+          <p className="text-[var(--cf-muted)]">
+            <bdi>{session.user.displayName}</bdi>
+          </p>
         </div>
       </div>
 
@@ -144,47 +164,107 @@ export function AdminClient({ locale }: { locale: Locale }) {
       )}
 
       {overview && overview.clinic.id === selectedClinicId && (
-        <div className="stats">
-          <div className="cf-card facility space-y-2">
-            <h2 className="text-lg font-bold">
-              {t(locale, 'adminClinicInfo')}
-            </h2>
-            <p className="font-semibold text-[var(--cf-action)]">
-              <bdi>{overview.clinic.name}</bdi>
-            </p>
-            <p className="text-sm text-[var(--cf-muted)]">
-              <MapPin className="inline" size={16} aria-hidden />{' '}
-              {overview.clinic.address} ({overview.clinic.wilaya})
-            </p>
-            <p className="text-sm">
-              {t(locale, 'adminPublication')}:{' '}
-              <strong>
-                {overview.clinic.publicationStatus === 'published'
-                  ? t(locale, 'adminPublished')
-                  : t(locale, 'adminUnpublished')}
-              </strong>
-            </p>
-          </div>
+        <>
+          <div className="stats">
+            <div className="cf-card facility space-y-2">
+              <h2 className="text-lg font-bold">
+                {t(locale, 'adminClinicInfo')}
+              </h2>
+              <p className="font-semibold text-[var(--cf-action)]">
+                <bdi>{overview.clinic.name}</bdi>
+              </p>
+              <p className="text-sm text-[var(--cf-muted)]">
+                <MapPin className="inline" size={16} aria-hidden />{' '}
+                <bdi>
+                  {overview.clinic.address}
+                  {!overview.clinic.address.includes(overview.clinic.wilaya) &&
+                    ' · ' + overview.clinic.wilaya}
+                </bdi>
+              </p>
+              <p className="text-sm">
+                {t(locale, 'adminPublication')}:{' '}
+                <strong>
+                  {overview.clinic.publicationStatus === 'published'
+                    ? t(locale, 'adminPublished')
+                    : t(locale, 'adminUnpublished')}
+                </strong>
+              </p>
+            </div>
 
-          <div className="cf-card metric">
-            <UsersRound aria-hidden />
-            <h2>{t(locale, 'adminPatientCount')}</h2>
-            <strong>{overview.patientCount}</strong>
-          </div>
-          <div className="cf-card metric">
-            <CalendarCheck aria-hidden />
-            <h2>
-              {
+            <div className="cf-card metric">
+              <UsersRound aria-hidden />
+              <h2>{t(locale, 'adminPatientCount')}</h2>
+              <strong>{overview.patientCount}</strong>
+            </div>
+            <div className="cf-card metric">
+              <CalendarCheck aria-hidden />
+              <h2>
                 {
-                  ar: 'المواعيد المؤكدة',
-                  fr: 'Rendez-vous confirmés',
-                  en: 'Confirmed visits',
-                }[locale]
+                  {
+                    ar: 'المواعيد المؤكدة',
+                    fr: 'Rendez-vous confirmés',
+                    en: 'Confirmed visits',
+                  }[locale]
+                }
+              </h2>
+              <strong>{overview.confirmedAppointments}</strong>
+            </div>
+          </div>
+          <section className="agenda cf-card">
+            <h2 className="icon-line">
+              <CalendarCheck size={20} aria-hidden />
+              {
+                (mine
+                  ? {
+                      ar: 'مواعيدي القادمة',
+                      fr: 'Mes prochains rendez-vous',
+                      en: 'My upcoming visits',
+                    }
+                  : {
+                      ar: 'المواعيد القادمة',
+                      fr: 'Prochains rendez-vous',
+                      en: 'Upcoming visits',
+                    })[locale]
               }
             </h2>
-            <strong>{overview.confirmedAppointments}</strong>
-          </div>
-        </div>
+            {overview.upcoming.length === 0 ? (
+              <p>
+                {
+                  {
+                    ar: 'لا توجد مواعيد قادمة',
+                    fr: 'Aucun rendez-vous à venir',
+                    en: 'No upcoming visits',
+                  }[locale]
+                }
+              </p>
+            ) : (
+              <ul>
+                {overview.upcoming.map((visit, index) => (
+                  <li key={visit.start + index}>
+                    <time dateTime={visit.start}>
+                      <bdi>
+                        {formatLocalTime(visit.start, overview.clinic.timeZone)}
+                      </bdi>
+                    </time>
+                    <bdi>
+                      {formatLocalDate(
+                        visit.start,
+                        locale,
+                        overview.clinic.timeZone,
+                      )}
+                    </bdi>
+                    <strong>
+                      <bdi>{visit.practitioner}</bdi>
+                    </strong>
+                    <span>
+                      {t(locale, 'roomLabel')} <bdi>{visit.room}</bdi>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
       )}
     </div>
   );

@@ -511,3 +511,30 @@ test('T06: cross-clinic D1 overlap rejected without leaking Clinic A; adjacent t
     await owner.end();
   }
 });
+
+test('Workspace agenda respects practitioner and clinic boundaries', async () => {
+  async function overview(user: string, clinic: string) {
+    const session = await login(user);
+    return fetch(`${API_BASE}/clinics/${clinic}/overview`, {
+      headers: { Cookie: session.cookie },
+    });
+  }
+  const { A, B } = DEMO_IDS.clinics;
+  for (const account of ['adminA', 'receptionA', 'doctorD1']) {
+    const response = await overview(account, A);
+    assert.equal(response.status, 200);
+    const data = await response.json() as { upcoming: Record<string, unknown>[] };
+    assert.equal(data.upcoming.length, 2);
+    for (const row of data.upcoming) {
+      assert.deepEqual(Object.keys(row).sort(), ['practitioner', 'room', 'start']);
+      assert.equal(row.room, '04');
+    }
+  }
+  for (const [user, clinic] of [['doctorD2', A], ['doctorD1', B]] as const) {
+    const response = await overview(user, clinic);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json() as { upcoming: unknown[] }).upcoming, []);
+  }
+  assert.equal((await overview('receptionA', B)).status, 403);
+  assert.equal((await overview('patientOne', A)).status, 403);
+});

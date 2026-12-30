@@ -1,6 +1,6 @@
 'use client';
 
-import { Coast } from './Coast';
+import { Waves } from './Waves';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -49,7 +49,7 @@ export function LoginClient({ locale }: { locale: Locale }) {
   return (
     <div className="login-frame cf-card">
       <aside className="welcome">
-        <Coast />
+        <Waves />
         <div>
           <h2>
             {
