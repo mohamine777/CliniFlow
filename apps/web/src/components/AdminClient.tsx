@@ -1,0 +1,164 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { t, type Locale } from '@cliniflow/contracts';
+import { apiFetch, ApiClientError } from '@/lib/api';
+import { useAuth } from './AuthProvider';
+
+interface ClinicOverview {
+  clinic: {
+    id: string;
+    name: string;
+    slug: string;
+    publicationStatus: string;
+    wilaya: string;
+    commune: string;
+    address: string;
+    timeZone: string;
+  };
+  patientCount: number;
+  confirmedAppointments: number;
+}
+
+export function AdminClient({ locale }: { locale: Locale }) {
+  const { session, loading: authLoading } = useAuth();
+  const [selectedClinicId, setSelectedClinicId] = useState<string>('');
+  const [overview, setOverview] = useState<ClinicOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const first = session?.memberships[0]?.clinicId ?? '';
+    if (first && !selectedClinicId) {
+      setSelectedClinicId(first);
+    }
+  }, [session, selectedClinicId]);
+
+  useEffect(() => {
+    if (!session || !selectedClinicId) return;
+    setError(null);
+    apiFetch<ClinicOverview>(`/clinics/${selectedClinicId}/overview`)
+      .then((data) => setOverview(data))
+      .catch((err) => {
+        if (err instanceof ApiClientError && err.status === 403) {
+          setError(t(locale, 'adminDenied'));
+        } else {
+          setError(t(locale, 'errorNetwork'));
+        }
+      });
+  }, [session, selectedClinicId, locale]);
+
+  if (authLoading) {
+    return (
+      <div className="cf-card p-8 text-center text-[var(--cf-muted)]">
+        {t(locale, 'loading')}
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="cf-card p-8 text-center space-y-4">
+        <h1 className="text-2xl font-bold">{t(locale, 'adminTitle')}</h1>
+        <p className="text-[var(--cf-muted)]">
+          {t(locale, 'adminSignInRequired')}
+        </p>
+        <Link
+          href={`/${locale}/login?next=${encodeURIComponent(`/${locale}/admin`)}`}
+          className="cf-btn-primary"
+        >
+          {t(locale, 'navLogin')}
+        </Link>
+      </div>
+    );
+  }
+
+  if (session.memberships.length === 0) {
+    return (
+      <div className="cf-card p-8 text-center space-y-3">
+        <h1 className="text-2xl font-bold">{t(locale, 'adminTitle')}</h1>
+        <p className="text-[var(--cf-danger)] font-semibold">
+          {t(locale, 'adminDenied')}
+        </p>
+        <p className="text-sm text-[var(--cf-muted)]">
+          {t(locale, 'adminBoundaryNote')}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold">{t(locale, 'adminTitle')}</h1>
+        <p className="text-[var(--cf-muted)]">{t(locale, 'adminSubtitle')}</p>
+      </div>
+
+      <div className="p-3 rounded-xl bg-[var(--cf-action-soft)] text-sm text-[var(--cf-text)]">
+        {t(locale, 'adminBoundaryNote')}
+      </div>
+
+      {session.memberships.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {session.memberships.map((m) => (
+            <button
+              key={m.clinicId}
+              type="button"
+              onClick={() => setSelectedClinicId(m.clinicId)}
+              className={
+                selectedClinicId === m.clinicId
+                  ? 'cf-btn-primary text-sm'
+                  : 'cf-btn-secondary text-sm'
+              }
+            >
+              <bdi>{m.clinicName}</bdi>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="cf-card p-4 border-[var(--cf-danger)] bg-[var(--cf-danger-soft)] text-[var(--cf-danger)]"
+        >
+          {error}
+        </div>
+      )}
+
+      {overview && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="cf-card p-5 space-y-2 md:col-span-2">
+            <h2 className="text-lg font-bold">{t(locale, 'adminClinicInfo')}</h2>
+            <p className="font-semibold text-[var(--cf-action)]">
+              <bdi>{overview.clinic.name}</bdi>
+            </p>
+            <p className="text-sm text-[var(--cf-muted)]">
+              {overview.clinic.address} ({overview.clinic.wilaya})
+            </p>
+            <p className="text-sm">
+              {t(locale, 'adminPublication')}:{' '}
+              <strong>
+                {overview.clinic.publicationStatus === 'published'
+                  ? t(locale, 'adminPublished')
+                  : t(locale, 'adminUnpublished')}
+              </strong>
+            </p>
+          </div>
+
+          <div className="cf-card p-5 space-y-2">
+            <h2 className="text-sm font-semibold text-[var(--cf-muted)]">
+              {t(locale, 'adminPatientCount')}
+            </h2>
+            <div className="text-3xl font-extrabold text-[var(--cf-text)]">
+              {overview.patientCount}
+            </div>
+            <div className="text-xs text-[var(--cf-muted)]">
+              {t(locale, 'statusConfirmed')}: {overview.confirmedAppointments}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,5 @@
+Act as the implementation agent for CliniFlow, a public doctor marketplace plus independent clinic workspaces. Work in this folder. Read GEMINI.md, AGENTS.md, README.md and every file listed in the project map including demo.json. Treat these as local project instructions. Inspect existing files and available tools first. Preserve the documents and any user changes.
+
+Implement M0 and M1 in TASKS.md now. Give a short plan, then write and run the code. Build a real database-backed path from doctor discovery to a confirmed booking. Use the synthetic demo and a controllable test clock. Do not stop at mockups. Use local services only, without paid APIs or deployment. If Docker is unavailable, finish independent work, document what could not run, and never mark untested work as passed.
+
+Run the relevant acceptance tests, report the observed outcomes, update TASKS.md and create PROGRESS.md. Leave exact Windows PowerShell launch commands, local URLs and demo sign-in steps in RUN.md. Finish with a short Arabic report and the next milestone. Stop before M2 on this first run.

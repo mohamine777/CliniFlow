@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+:root {
+  --cf-canvas: #f4f8f8;
+  --cf-surface: #ffffff;
+  --cf-text: #102d36;
+  --cf-muted: #425f68;
+  --cf-action: #006a62;
+  --cf-action-hover: #00544e;
+  --cf-action-soft: #e6f3f1;
+  --cf-danger: #a12631;
+  --cf-danger-soft: #fbecef;
+  --cf-focus: #254bc7;
+  --cf-border: #d5e2e4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--cf-canvas);
+  color: var(--cf-text);
+  font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cf-focus);
+  outline-offset: 2px;
+}
+
+.cf-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 12px;
+  background: var(--cf-action);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.cf-btn-primary:hover:not(:disabled) {
+  background: var(--cf-action-hover);
+}
+
+.cf-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cf-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1rem;
+  border-radius: 12px;
+  background: var(--cf-surface);
+  color: var(--cf-text);
+  font-weight: 600;
+  border: 1px solid var(--cf-border);
+  cursor: pointer;
+}
+
+.cf-btn-secondary:hover:not(:disabled) {
+  border-color: var(--cf-action);
+  color: var(--cf-action);
+}
+
+.cf-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  background: var(--cf-surface);
+  color: var(--cf-danger);
+  font-weight: 600;
+  border: 1px solid var(--cf-danger);
+  cursor: pointer;
+}
+
+.cf-btn-danger:hover:not(:disabled) {
+  background: var(--cf-danger-soft);
+}
+
+.cf-card {
+  background: var(--cf-surface);
+  border: 1px solid var(--cf-border);
+  border-radius: 12px;
+}
+
+.cf-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--cf-border);
+  background: var(--cf-surface);
+  color: var(--cf-text);
+  font-size: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

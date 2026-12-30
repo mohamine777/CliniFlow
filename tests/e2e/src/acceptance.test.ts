@@ -1,0 +1,513 @@
+import { randomBytes } from 'node:crypto';
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, type ChildProcess } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import pg from 'pg';
+import { DEMO_IDS, resetTestDatabase, runSeed } from '@cliniflow/db';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '../../..');
+dotenv.config({ path: path.join(repoRoot, '.env') });
+
+const TEST_MIGRATION_URL =
+  process.env.TEST_DATABASE_MIGRATION_URL ??
+  'postgresql://cliniflow_owner:cliniflow_local_owner@127.0.0.1:5439/cliniflow_test';
+const TEST_APP_URL =
+  process.env.TEST_DATABASE_URL ??
+  'postgresql://cliniflow_app:cliniflow_local_app@127.0.0.1:5439/cliniflow_test';
+const DEMO_PW =
+  process.env.DEMO_USER_PASSWORD || `ephemeral-${randomBytes(12).toString('hex')}`;
+const API_PORT = 4099;
+const API_BASE = `http://127.0.0.1:${API_PORT}/api/v1`;
+const CLOCK_ISO = '2027-01-04T09:00:00+01:00';
+const VISIT_DAY = '2027-01-05';
+
+let apiProc: ChildProcess | null = null;
+
+interface ClientSession {
+  cookie: string;
+  csrfToken: string;
+  userId: string;
+}
+
+async function waitForHealth(): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const res = await fetch(`${API_BASE}/health`);
+      if (res.ok) return;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error('Test API did not become healthy in time');
+}
+
+async function login(identifier: string): Promise<ClientSession> {
+  const res = await fetch(`${API_BASE}/sessions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier, password: DEMO_PW }),
+  });
+  assert.equal(res.status, 201, `Expected login 201 for ${identifier}`);
+  const setCookie = res.headers.get('set-cookie');
+  assert.ok(setCookie, 'Missing HttpOnly Set-Cookie header');
+  const cookiePair = setCookie.split(';')[0]!;
+  const body = (await res.json()) as {
+    csrfToken: string;
+    user: { id: string };
+  };
+  return { cookie: cookiePair, csrfToken: body.csrfToken, userId: body.user.id };
+}
+
+before(async () => {
+  process.env.DEMO_USER_PASSWORD = DEMO_PW;
+  process.env.SEED_MODE = 'fixture';
+  await resetTestDatabase(TEST_MIGRATION_URL, { seed: true });
+
+  const apiEntry = path.join(repoRoot, 'apps/api/dist/main.js');
+  apiProc = spawn(process.execPath, [apiEntry], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DATABASE_URL: TEST_APP_URL,
+      API_PORT: String(API_PORT),
+      WEB_ORIGIN: 'http://127.0.0.1:3000',
+      TEST_CLOCK_ISO: CLOCK_ISO,
+      CSRF_SECRET: 'test-csrf-secret-value',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  await waitForHealth();
+});
+
+after(async () => {
+  if (apiProc) {
+    apiProc.kill('SIGTERM');
+    await new Promise((r) => setTimeout(r, 300));
+  }
+});
+
+beforeEach(async () => {
+  process.env.DEMO_USER_PASSWORD = DEMO_PW;
+  process.env.SEED_MODE = 'fixture';
+  await resetTestDatabase(TEST_MIGRATION_URL, { seed: true });
+});
+
+test('T01: idempotent double seed, health reports non-owner role, login/logout revokes cookie', async () => {
+  // Seed a SECOND time to prove zero duplicate rows
+  await runSeed(TEST_MIGRATION_URL);
+
+  const owner = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+  await owner.connect();
+  try {
+    const users = await owner.query<{ cnt: number }>('SELECT COUNT(*)::int AS cnt FROM users');
+    const clinics = await owner.query<{ cnt: number }>('SELECT COUNT(*)::int AS cnt FROM clinics');
+    const slots = await owner.query<{ cnt: number }>('SELECT COUNT(*)::int AS cnt FROM slots');
+    const appts = await owner.query<{ cnt: number }>('SELECT COUNT(*)::int AS cnt FROM appointments');
+    assert.equal(users.rows[0]?.cnt, 10);
+    assert.equal(clinics.rows[0]?.cnt, 2);
+    assert.equal(slots.rows[0]?.cnt, 9);
+    assert.equal(appts.rows[0]?.cnt, 2);
+  } finally {
+    await owner.end();
+  }
+
+  const healthRes = await fetch(`${API_BASE}/health`);
+  assert.equal(healthRes.status, 200);
+  const health = (await healthRes.json()) as { status: string; dbRole: string };
+  assert.equal(health.status, 'ok');
+  assert.equal(health.dbRole, 'cliniflow_app');
+
+  const sess = await login('patientOne');
+  const meRes = await fetch(`${API_BASE}/sessions/current`, {
+    headers: { Cookie: sess.cookie },
+  });
+  assert.equal(meRes.status, 200);
+
+  // Logout without CSRF must be blocked (403)
+  const badLogout = await fetch(`${API_BASE}/sessions/current`, {
+    method: 'DELETE',
+    headers: { Cookie: sess.cookie },
+  });
+  assert.equal(badLogout.status, 403);
+
+  // Logout with CSRF succeeds
+  const logoutRes = await fetch(`${API_BASE}/sessions/current`, {
+    method: 'DELETE',
+    headers: { Cookie: sess.cookie, 'X-CSRF-Token': sess.csrfToken },
+  });
+  assert.equal(logoutRes.status, 200);
+
+  // Revoked cookie fails with 401
+  const afterLogout = await fetch(`${API_BASE}/sessions/current`, {
+    headers: { Cookie: sess.cookie },
+  });
+  assert.equal(afterLogout.status, 401);
+});
+
+test('T02: strict tenant isolation across clinics, pooled connection reuse, and operator denial', async () => {
+  const adminA = await login('adminA');
+  const adminB = await login('adminB');
+  const operator = await login('operator');
+
+  // Admin A requests B's private patient under Clinic A route -> 404 (not revealed)
+  const aAskBPatientInA = await fetch(
+    `${API_BASE}/clinics/${DEMO_IDS.clinics.A}/patients/${DEMO_IDS.patients.B_privatePatient}`,
+    { headers: { Cookie: adminA.cookie } },
+  );
+  assert.equal(aAskBPatientInA.status, 404);
+
+  // Admin A requests B's clinic route -> 403
+  const aAskClinicB = await fetch(
+    `${API_BASE}/clinics/${DEMO_IDS.clinics.B}/patients/${DEMO_IDS.patients.B_privatePatient}`,
+    { headers: { Cookie: adminA.cookie } },
+  );
+  assert.equal(aAskClinicB.status, 403);
+
+  // Admin B legitimately reads B's patient (warms pooled connection)
+  const bReadsOwn = await fetch(
+    `${API_BASE}/clinics/${DEMO_IDS.clinics.B}/patients/${DEMO_IDS.patients.B_privatePatient}`,
+    { headers: { Cookie: adminB.cookie } },
+  );
+  assert.equal(bReadsOwn.status, 200);
+
+  // Repeat Admin A request after B reused pool -> still 404
+  const aAfterB = await fetch(
+    `${API_BASE}/clinics/${DEMO_IDS.clinics.A}/patients/${DEMO_IDS.patients.B_privatePatient}`,
+    { headers: { Cookie: adminA.cookie } },
+  );
+  assert.equal(aAfterB.status, 404);
+
+  // Operator has NO clinical/patient access
+  const opAskA = await fetch(
+    `${API_BASE}/clinics/${DEMO_IDS.clinics.A}/patients/${DEMO_IDS.patients.A_synth1}`,
+    { headers: { Cookie: operator.cookie } },
+  );
+  assert.equal(opAskA.status, 403);
+
+  // Direct single-connection pool reuse RLS proof as cliniflow_app (NOBYPASSRLS)
+  const singlePool = new pg.Pool({ connectionString: TEST_APP_URL, max: 1 });
+  try {
+    const c1 = await singlePool.connect();
+    await c1.query('BEGIN');
+    await c1.query(`SELECT set_config('app.role_context', 'staff', true)`);
+    await c1.query(`SELECT set_config('app.user_id', $1, true)`, [DEMO_IDS.users.adminB]);
+    await c1.query(`SELECT set_config('app.clinic_id', $1, true)`, [DEMO_IDS.clinics.B]);
+    const bRows = await c1.query('SELECT id FROM patients');
+    assert.equal(bRows.rowCount, 1);
+    assert.equal(bRows.rows[0].id, DEMO_IDS.patients.B_privatePatient);
+    await c1.query('COMMIT');
+    c1.release();
+
+    // Same physical connection reused with NO tenant context -> 0 rows (deny by default)
+    const c2 = await singlePool.connect();
+    await c2.query('BEGIN');
+    const emptyRows = await c2.query('SELECT id FROM patients');
+    assert.equal(emptyRows.rowCount, 0);
+    await c2.query('COMMIT');
+    c2.release();
+  } finally {
+    await singlePool.end();
+  }
+});
+
+test('T03: directory filter shows Tissemsilt cardio 10:30 only (2,500 DZD) and hides unpublished Clinic B', async () => {
+  // Temporarily unpublish Clinic B
+  const owner = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+  await owner.connect();
+  try {
+    await owner.query(
+      `UPDATE clinics SET publication_status = 'draft' WHERE id = $1`,
+      [DEMO_IDS.clinics.B],
+    );
+  } finally {
+    await owner.end();
+  }
+
+  const dirRes = await fetch(
+    `${API_BASE}/directory?wilaya=Tissemsilt&specialty=cardiology&date=${VISIT_DAY}`,
+  );
+  assert.equal(dirRes.status, 200);
+  const dir = (await dirRes.json()) as {
+    items: Array<{ affiliationId: string; clinicId: string; minFeeCentimes: number; availableCount: number; nextAvailableAt: string }>;
+  };
+  assert.equal(dir.items.length, 1);
+  assert.equal(dir.items[0]!.clinicId, DEMO_IDS.clinics.A);
+  assert.equal(dir.items[0]!.minFeeCentimes, 250000);
+  assert.equal(dir.items[0]!.availableCount, 1);
+  assert.equal(dir.items[0]!.nextAvailableAt, '2027-01-05T09:30:00.000Z'); // 10:30+01:00
+
+  // Direct slots profile for Clinic A shows 10:30 only (no 10:00 break, no 14:00 afternoon)
+  const slotsRes = await fetch(
+    `${API_BASE}/affiliations/${DEMO_IDS.affiliations.A_D1}/slots?date=${VISIT_DAY}`,
+  );
+  assert.equal(slotsRes.status, 200);
+  const slotsData = (await slotsRes.json()) as {
+    slots: Array<{ slotId: string; startsAt: string; feeCentimes: number }>;
+  };
+  assert.equal(slotsData.slots.length, 1);
+  assert.equal(slotsData.slots[0]!.slotId, DEMO_IDS.slots.A_D1_1030);
+  assert.equal(slotsData.slots[0]!.feeCentimes, 250000);
+
+  // Hidden Clinic B absent from both unfiltered directory AND direct public profile
+  const allRes = await fetch(`${API_BASE}/directory`);
+  const allDir = (await allRes.json()) as { items: Array<{ clinicId: string }> };
+  assert.equal(
+    allDir.items.some((i) => i.clinicId === DEMO_IDS.clinics.B),
+    false,
+  );
+
+  const bDirect = await fetch(
+    `${API_BASE}/affiliations/${DEMO_IDS.affiliations.B_D1}/slots?date=${VISIT_DAY}`,
+  );
+  assert.equal(bDirect.status, 404);
+});
+
+test('T04: concurrent booking for the last seat yields exactly one 201 (C-024) and one 409 SLOT_TAKEN', async () => {
+  const p1 = await login('patientOne');
+  const p2 = await login('patientTwo');
+
+  const payload = JSON.stringify({
+    slotId: DEMO_IDS.slots.A_D1_1030,
+    serviceId: DEMO_IDS.services.A_cardio,
+  });
+
+  const [r1, r2] = await Promise.all([
+    fetch(`${API_BASE}/me/bookings`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: p1.cookie,
+        'X-CSRF-Token': p1.csrfToken,
+        'Idempotency-Key': 'race-p1-key-001',
+      },
+      body: payload,
+    }),
+    fetch(`${API_BASE}/me/bookings`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: p2.cookie,
+        'X-CSRF-Token': p2.csrfToken,
+        'Idempotency-Key': 'race-p2-key-002',
+      },
+      body: payload,
+    }),
+  ]);
+
+  const statuses = [r1.status, r2.status].sort();
+  assert.deepEqual(statuses, [201, 409]);
+
+  const winnerRes = r1.status === 201 ? r1 : r2;
+  const loserRes = r1.status === 409 ? r1 : r2;
+  const winnerSession = r1.status === 201 ? p1 : p2;
+
+  const winnerBody = (await winnerRes.json()) as { id: string; ticketNumber: string; status: string };
+  assert.equal(winnerBody.status, 'confirmed');
+  assert.equal(winnerBody.ticketNumber, 'C-024');
+
+  const loserBody = (await loserRes.json()) as { code: string };
+  assert.equal(loserBody.code, 'SLOT_TAKEN');
+
+  // Verify exactly 3 occupied seats total in Clinic A morning shift
+  const owner = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+  await owner.connect();
+  try {
+    const cnt = await owner.query<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt FROM appointments
+       WHERE shift_id = $1 AND status NOT IN ('canceled','moved')`,
+      [DEMO_IDS.shifts.A_D1_morning],
+    );
+    assert.equal(cnt.rows[0]?.cnt, 3);
+  } finally {
+    await owner.end();
+  }
+
+  // Winner sees booking in My visits
+  const visitsRes = await fetch(`${API_BASE}/me/bookings`, {
+    headers: { Cookie: winnerSession.cookie },
+  });
+  const visits = (await visitsRes.json()) as { items: Array<{ id: string; ticketNumber: string }> };
+  assert.equal(visits.items.length, 1);
+  assert.equal(visits.items[0]!.ticketNumber, 'C-024');
+});
+
+test('T05: idempotent booking replay, unauthorized cancel denied, double cancel blocked, slot reopens once', async () => {
+  const p1 = await login('patientOne');
+  const p2 = await login('patientTwo');
+  const payload = JSON.stringify({
+    slotId: DEMO_IDS.slots.A_D1_1030,
+    serviceId: DEMO_IDS.services.A_cardio,
+  });
+
+  const first = await fetch(`${API_BASE}/me/bookings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: p1.cookie,
+      'X-CSRF-Token': p1.csrfToken,
+      'Idempotency-Key': 'idem-replay-key-001',
+    },
+    body: payload,
+  });
+  assert.equal(first.status, 201);
+  const b1 = (await first.json()) as { id: string; ticketNumber: string; revision: number };
+
+  // Replay with SAME Idempotency-Key
+  const replay = await fetch(`${API_BASE}/me/bookings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: p1.cookie,
+      'X-CSRF-Token': p1.csrfToken,
+      'Idempotency-Key': 'idem-replay-key-001',
+    },
+    body: payload,
+  });
+  assert.equal(replay.status, 201);
+  const b2 = (await replay.json()) as { id: string; ticketNumber: string };
+  assert.equal(b2.id, b1.id);
+  assert.equal(b2.ticketNumber, b1.ticketNumber);
+
+  // Another user CANNOT cancel it
+  const otherCancel = await fetch(`${API_BASE}/me/bookings/${b1.id}/cancel`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: p2.cookie,
+      'X-CSRF-Token': p2.csrfToken,
+    },
+    body: JSON.stringify({ revision: b1.revision }),
+  });
+  assert.equal(otherCancel.status, 404);
+
+  // Owner cancels once -> 200
+  const cancel1 = await fetch(`${API_BASE}/me/bookings/${b1.id}/cancel`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: p1.cookie,
+      'X-CSRF-Token': p1.csrfToken,
+      'Idempotency-Key': 'cancel-once-key',
+    },
+    body: JSON.stringify({ revision: b1.revision }),
+  });
+  assert.equal(cancel1.status, 200);
+
+  // Slot reopens immediately
+  const slotsAfter = await fetch(
+    `${API_BASE}/affiliations/${DEMO_IDS.affiliations.A_D1}/slots?date=${VISIT_DAY}`,
+  );
+  const slotsData = (await slotsAfter.json()) as { slots: Array<{ slotId: string }> };
+  assert.equal(slotsData.slots.length, 1);
+  assert.equal(slotsData.slots[0]!.slotId, DEMO_IDS.slots.A_D1_1030);
+
+  // Second cancel with a new key fails with 409 ALREADY_CANCELED
+  const cancel2 = await fetch(`${API_BASE}/me/bookings/${b1.id}/cancel`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: p1.cookie,
+      'X-CSRF-Token': p1.csrfToken,
+      'Idempotency-Key': 'cancel-twice-key',
+    },
+    body: JSON.stringify({ revision: b1.revision + 1 }),
+  });
+  assert.equal(cancel2.status, 409);
+  const cancel2Body = (await cancel2.json()) as { code: string };
+  assert.equal(cancel2Body.code, 'ALREADY_CANCELED');
+});
+
+test('T06: cross-clinic D1 overlap rejected without leaking Clinic A; adjacent time permitted; DB exclusion enforced', async () => {
+  const p1 = await login('patientOne');
+  const adminB = await login('adminB');
+
+  // PatientOne books D1 at Clinic A for 10:30–11:00
+  const bookRes = await fetch(`${API_BASE}/me/bookings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: p1.cookie,
+      'X-CSRF-Token': p1.csrfToken,
+      'Idempotency-Key': 't06-book-a-1030',
+    },
+    body: JSON.stringify({
+      slotId: DEMO_IDS.slots.A_D1_1030,
+      serviceId: DEMO_IDS.services.A_cardio,
+    }),
+  });
+  assert.equal(bookRes.status, 201);
+
+  // Admin B attempts overlapping session for D1 at 10:30–11:00
+  const overlapRes = await fetch(
+    `${API_BASE}/clinics/${DEMO_IDS.clinics.B}/shifts`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: adminB.cookie,
+        'X-CSRF-Token': adminB.csrfToken,
+      },
+      body: JSON.stringify({
+        affiliationId: DEMO_IDS.affiliations.B_D1,
+        roomId: DEMO_IDS.rooms.B_02,
+        localDate: VISIT_DAY,
+        startsAt: '2027-01-05T10:30:00+01:00',
+        endsAt: '2027-01-05T11:00:00+01:00',
+        durationMinutes: 30,
+        cap: 1,
+      }),
+    },
+  );
+  assert.equal(overlapRes.status, 409);
+  const overlapText = await overlapRes.text();
+  assert.match(overlapText, /PRACTITIONER_CONFLICT/);
+  // Must NOT disclose Clinic A name or ID
+  assert.equal(overlapText.includes('Atlas'), false);
+  assert.equal(overlapText.includes(DEMO_IDS.clinics.A), false);
+
+  // Adjacent time (11:00–11:30) IS permitted
+  const adjRes = await fetch(
+    `${API_BASE}/clinics/${DEMO_IDS.clinics.B}/shifts`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: adminB.cookie,
+        'X-CSRF-Token': adminB.csrfToken,
+      },
+      body: JSON.stringify({
+        affiliationId: DEMO_IDS.affiliations.B_D1,
+        roomId: DEMO_IDS.rooms.B_02,
+        localDate: VISIT_DAY,
+        startsAt: '2027-01-05T11:00:00+01:00',
+        endsAt: '2027-01-05T11:30:00+01:00',
+        durationMinutes: 30,
+        cap: 1,
+      }),
+    },
+  );
+  assert.equal(adjRes.status, 201);
+
+  // Direct DB btree_gist exclusion constraint proof (must raise 23P01)
+  const owner = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+  await owner.connect();
+  try {
+    await assert.rejects(
+      async () => {
+        await owner.query(
+          `INSERT INTO reservations (id, resource_id, clinic_id, start_at, end_at, kind, active)
+           VALUES (gen_random_uuid(), $1, $2, '2027-01-05T10:30:00+01:00'::timestamptz, '2027-01-05T11:00:00+01:00'::timestamptz, 'appointment', true)`,
+          [DEMO_IDS.resources.practitioner_D1, DEMO_IDS.clinics.B],
+        );
+      },
+      (err: unknown) => (err as { code?: string }).code === '23P01',
+    );
+  } finally {
+    await owner.end();
+  }
+});

@@ -1,0 +1,38 @@
+{
+  "name": "cliniflow",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CliniFlow public doctor marketplace and independent clinic workspaces",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "tests/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c teal,blue \"npm --workspace=@cliniflow/api run dev\" \"npm --workspace=@cliniflow/web run dev\"",
+    "dev:api": "npm --workspace=@cliniflow/api run dev",
+    "dev:web": "npm --workspace=@cliniflow/web run dev",
+    "build": "npm --workspace=@cliniflow/contracts run build && npm --workspace=@cliniflow/db run build && npm --workspace=@cliniflow/api run build && npm --workspace=@cliniflow/web run build",
+    "db:generate": "npm --workspace=@cliniflow/db run generate",
+    "db:migrate": "npm --workspace=@cliniflow/db run migrate",
+    "db:seed": "npm --workspace=@cliniflow/db run seed",
+    "db:reset:test": "npm --workspace=@cliniflow/db run reset:test",
+    "lint": "eslint packages apps tests --max-warnings=0",
+    "typecheck": "npm --workspace=@cliniflow/contracts run typecheck && npm --workspace=@cliniflow/db run typecheck && npm --workspace=@cliniflow/api run typecheck && npm --workspace=@cliniflow/web run typecheck && npm --workspace=@cliniflow/tests-e2e run typecheck",
+    "test": "npm --workspace=@cliniflow/contracts run test && npm --workspace=@cliniflow/api run test",
+    "test:e2e": "npm --workspace=@cliniflow/tests-e2e run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "@types/node": "^22.13.0",
+    "concurrently": "^9.1.2",
+    "dotenv": "^16.4.7",
+    "eslint": "^9.22.0",
+    "globals": "^15.15.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.0"
+  }
+}

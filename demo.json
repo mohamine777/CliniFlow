@@ -1,0 +1,15 @@
+{
+  "synthetic":true,
+  "timeZone":"Africa/Algiers",
+  "clock":"2027-01-04T09:00:00+01:00",
+  "visitDay":"2027-01-05",
+  "clinics":[
+    {"id":"A","name":"Clinique Démo Atlas","wilaya":"Tissemsilt","room":"04","published":true},
+    {"id":"B","name":"Clinique Démo Horizon","wilaya":"Oran","room":"02","published":true}
+  ],
+  "doctors":[{"id":"D1","specialty":"cardiology","clinics":["A","B"]},{"id":"D2","specialty":"dentistry","clinics":["A"]}],
+  "accounts":["adminA","adminB","receptionA","doctorD1","doctorD2","patientOne","patientTwo","operator"],
+  "target":{"clinic":"A","doctor":"D1","service":"svc-cardio","feeCentimes":250000,"start":"09:00","end":"11:00","durationMinutes":30,"breaks":[["10:00","10:30"]],"cap":3,"occupied":["09:00","09:30"],"available":["10:30"],"ticketPrefix":"C","nextCounter":24},
+  "otherShift":{"clinic":"B","doctor":"D1","start":"14:00","end":"16:00","durationMinutes":30,"cap":4},
+  "arrival":"2027-01-05T10:35:00+01:00"
+}

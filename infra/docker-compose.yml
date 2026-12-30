@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cliniflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cliniflow_owner
+      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:-cliniflow_local_owner}
+      POSTGRES_DB: cliniflow_dev
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - cliniflow_pgdata:/var/lib/postgresql/data
+      - ./init-dbs.sql:/docker-entrypoint-initdb.d/01-init-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cliniflow_owner -d cliniflow_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  cliniflow_pgdata:

@@ -1,0 +1,71 @@
+# CliniFlow • Implementation Progress
+
+## Status
+- **Completed:** M0 (Local foundation) and M1 (Marketplace)
+- **Next milestone:** M2 (Staff operations) — stopped before M2 as instructed.
+- **Data boundary:** Synthetic demo fixtures only (`demo.json`). No real patient data, no external paid APIs, no deployment.
+
+## Tested Environment & Dependency Versions
+- OS: Windows (PowerShell 5.1; use `npm.cmd` due to execution policy)
+- Node.js: `v24.24.0`
+- npm: `11.21.3` (registry reachable: `PONG 507ms`, SSL intact)
+- PostgreSQL: `19` (isolated local cluster at `.local/pgdata` on `127.0.0.1:5439`)
+- Key packages (locked in `package-lock.json`):
+  - `@nestjs/core@11.2.16`
+  - `next@15.5.31`
+  - `react@19.3.1`
+  - `tailwindcss@4.3.5`
+  - `typescript@5.9.3`
+  - `zod@3.25.76`
+  - `pg@8.23.1`
+  - `prisma@6.19.3`
+
+## What Changed
+- **Workspace & tooling:** root `package.json`, `package-lock.json`, `tsconfig.base.json`, `eslint.config.mjs`, `.gitignore`, `.env.example`, `RUN.md`.
+- **Infra:** `infra/docker-compose.yml` (Postgres 17 on `5433`), `infra/init-dbs.sql`, `infra/init-local-pg.ps1` and `infra/stop-local-pg.ps1` (isolated Postgres 19 cluster on `5439`).
+- **`packages/contracts`:** strict Zod DTOs (rejecting unrecognized fields), error codes, event schemas, complete AR/FR/EN translation dictionaries (`DESIGN_SYSTEM.md` keys included), DZD formatter, and unit tests.
+- **`packages/db`:**
+  - `prisma/schema.prisma` declarative blueprint.
+  - Raw SQL migrations:
+    - `0001_init.sql`: `btree_gist`, composite FKs (`UNIQUE(clinic_id, id)`), partial unique indexes for active slot & patient/shift, global `resources` + `reservations` exclusion constraint, `daily_counters`, `audit_events`, `outbox_events`, `request_keys`.
+    - `0002_rls.sql`: non-owner `cliniflow_app` (`NOBYPASSRLS`) role, `FORCE ROW LEVEL SECURITY` on tenant-private tables, deny-by-default policies, `SECURITY DEFINER` `fn_has_resource_conflict` & `fn_is_slot_bookable`.
+    - `0003_booking_locks.sql`: scoped `FOR UPDATE` locking policies on `shifts`/`slots` for `booking` context + privacy-safe occupancy helpers (`fn_slot_is_occupied`, `fn_shift_occupied_count`).
+    - `0004_patient_cancel_rls.sql`: scoped reservation release (`active = false`) policy for verified patient owner cancellation.
+  - Deterministic synthetic seed (`seed.ts`), deterministic UUID map (`demo-ids.ts`), scrypt password & SHA-256 token digest helpers (`password.ts`), controllable test clock (`clock.ts`, ignored in production), safety-guarded `_test` DB reset (`reset-test-db.ts`).
+- **`apps/api`:** NestJS 11 modular API (`health`, `auth`, `directory`, `bookings`, `clinics`), `DbService` transaction-local `set_config(..., true)` RLS wrapper, HttpOnly cookie sessions, CSRF header verification, global `{ code, requestId }` error filter, transactional booking with deterministic locks + atomic `daily_counters` (`C-024`) + idempotency replay + cross-clinic conflict check + cancellation release.
+- **`apps/web`:** Next.js 15 App Router with `/ar` (RTL), `/fr` (LTR), `/en` (LTR), same-origin `/api/:path*` rewrite proxy, calm teal-on-white tokens from `DESIGN_SYSTEM.md`, URL-persisted directory filters, doctor/slot booking page, persistent My visits with cancellation, cookie sign-in, minimal clinic workspace overview.
+- **`tests/e2e`:** Real PostgreSQL acceptance test suite (`acceptance.test.ts`) verifying T01–T06.
+
+## Commands & Observed Outcomes
+| Check | Command | Outcome |
+|---|---|---|
+| Registry check | `npm.cmd ping` | Passed (`PONG 507ms`) |
+| Install | `npm.cmd install --no-audit --no-fund` | Passed (`added 340 packages`, `package-lock.json` written) |
+| Lint | `npm.cmd run lint` | Passed (`0 errors, 0 warnings`) |
+| Typecheck | `npm.cmd run typecheck` | Passed (all 5 workspaces) |
+| Unit tests | `npm.cmd run test` | Passed (`6/6`: 4 contracts, 2 api) |
+| Production build | `npm.cmd run build` | Passed (`contracts`, `db`, `api`, `web` compiled; Next.js build succeeded after transient Windows `EPERM` mkdir retry) |
+| Migrations & seed | `npm.cmd run db:migrate`, `npm.cmd run db:seed` | Passed (`0001`–`0004` applied on PostgreSQL 19, `visitDay=2027-01-05`) |
+| E2E / DB acceptance | `npm.cmd run test:e2e` | Passed (`6/6`: **T01, T02, T03, T04, T05, T06**) |
+| Live SSR + proxy (T15) | Live `api` + `next start` probe | Passed: `/ar` (`dir="rtl"`), `/fr` (`dir="ltr"`), `/en` (`dir="ltr"`), `/ar/login`, `/ar/visits`, `/ar/admin`, `/ar/affiliations/...`, `/api/v1/health` (`cliniflow_app`), `/api/v1/directory?...` (`250000`) all HTTP 200 |
+
+### Issues Found & Fixed During Implementation
+1. `parseOrThrow` in `apps/api/src/common/validate.ts` needed `ZodType<T, ZodTypeDef, unknown>` for schemas with `.default()`.
+2. `seed.ts` `patient_links` query had an unused parameter index; fixed to `$1..$7`.
+3. `eslint.config.mjs` disabled `@typescript-eslint/consistent-type-imports` so NestJS DI class imports remain runtime values.
+4. Real-PostgreSQL RLS testing caught three genuine policy gaps:
+   - `shifts`/`slots` needed scoped `FOR UPDATE` policies for `booking` locking (`0003_booking_locks.sql`).
+   - Occupancy checks inside `booking` context needed `SECURITY DEFINER` count helpers (`fn_slot_is_occupied`, `fn_shift_occupied_count`) to see total seat count without exposing other patients' rows.
+   - `reservations` needed `reservations_patient_release` (`0004_patient_cancel_rls.sql`) so a patient can release only their own booking's reservations on cancellation.
+
+## Known Gaps (Honest Scope)
+- **Docker Compose execution:** Docker Desktop daemon was not running locally during this session, so `infra/docker-compose.yml` was authored but **not executed**; an isolated local PostgreSQL 19 cluster (`infra/init-local-pg.ps1`, port `5439`) was used instead for all live DB migrations and tests.
+- **Prisma `allowScripts` / client generation:** npm 11 warned about install scripts for `prisma` / `@prisma/client` / `@prisma/engines`; `prisma generate` was not run because runtime queries use `pg` directly with transaction-local `set_config` RLS scoping. `prisma/schema.prisma` is kept in sync as the declarative model.
+- **Visual browser audit for T15:** HTTP SSR, `dir="rtl"`/`dir="ltr"`, `<bdi>` usage, and translation key parity are verified; interactive keyboard-only mobile (360px) / desktop (1280px) visual screenshot checks in a live browser remain to be done interactively.
+- **What a user can click right now:** Filter published clinics by wilaya/specialty/date (`/ar`, `/fr`, `/en`), view doctor profile and available slots, sign in, confirm a booking (gets `C-024`), see it in My visits, cancel it and watch the slot reopen, and view clinic-scoped workspace overview (`/ar/admin`).
+- **Still unavailable (M2+):** Staff invitations/suspension, walk-in reception registration, patient activation codes, schedule editor UI, QR ticket issuance/scanner, waiting queue, doctor call controls, TV display, billing/invoices/printing, clinical notes, surgeries.
+
+## How to Resume (Next Task: M2)
+1. Start isolated PostgreSQL: `powershell -ExecutionPolicy Bypass -File .\infra\init-local-pg.ps1`
+2. Run earlier suites first: `npm.cmd run test` and `npm.cmd run test:e2e`.
+3. Begin **M2 • Staff operations** from `TASKS.md` (admin invites & suspension, receptionist file search, walk-in booking, patient activation codes, schedule editor with breaks/exceptions/capacity, QR + paper ticket and scanner with manual fallback, tests **T07–T09**).
