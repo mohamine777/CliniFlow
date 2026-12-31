@@ -1,0 +1,256 @@
+.cashdesk,
+.cashpaper {
+  color: #102e56;
+  background: white;
+  border: 1px solid #d6e4f8;
+  border-radius: 20px;
+  box-shadow: 0 8px 26px #0d398108;
+  font-size: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cashdesk {
+  margin-block: 18px;
+}
+.cashdesk summary,
+.cashline,
+.cashbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cashdesk summary {
+  cursor: pointer;
+  color: #124eb4;
+  font-size: 17px;
+  font-weight: 750;
+  padding: 17px 22px;
+}
+.cashdesk summary span {
+  margin-inline-start: auto;
+  font-size: 21px;
+}
+.cashdesk fieldset {
+  padding: 0 clamp(12px, 2vw, 22px) 22px;
+  min-width: 0;
+}
+.cashdesk h3,
+.cashpaper h3 {
+  font-size: 14px;
+  color: #4f6585;
+  margin: 18px 0 8px;
+  font-weight: 700;
+}
+.cashbar {
+  padding: 14px;
+  background: #f1f6ff;
+  border-radius: 15px;
+  align-items: end;
+}
+.cashbar > input[type='search'] {
+  flex: 1 1 180px;
+}
+:is(.cashdesk, .cashpaper) :is(input, select) {
+  border: 1px solid #b9ceec;
+  min-height: 43px;
+  max-width: 100%;
+  min-width: 0;
+  color: #0c326a;
+  background: white;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 15px;
+}
+:is(.cashdesk, .cashpaper) label {
+  display: grid;
+  gap: 5px;
+  color: #405d84;
+  font-size: 13px;
+  flex: 0 1 146px;
+}
+:is(.cashdesk, .cashpaper) [role='alert'] {
+  color: #982339;
+  padding: 14px;
+}
+.cashline {
+  padding: 13px 0;
+  border-top: 1px solid #e1ebf7;
+  justify-content: space-between;
+  break-inside: avoid;
+}
+.cashline span:first-child {
+  flex: 1 1 170px;
+}
+.cashline small,
+.receipt small {
+  display: block;
+  color: #506685;
+  font-size: 12px;
+}
+.cashline bdi {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.invoiceRow {
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+.invoiceRow:hover {
+  background: #f6faff;
+}
+.invoiceRow em {
+  background: #fff3da;
+  color: #824200;
+  font-style: normal;
+  border-radius: 18px;
+  padding: 5px 10px;
+}
+.invoiceRow em[data-paid='true'] {
+  color: #006755;
+  background: #ddf7ed;
+}
+.cashpaper {
+  margin: auto;
+  width: min(94vw, 700px);
+  max-height: 92dvh;
+  padding: clamp(12px, 2vw, 24px);
+  overscroll-behavior: contain;
+}
+.cashpaper::backdrop {
+  background: #092655a8;
+}
+.cashpaper .cashbar {
+  justify-content: end;
+}
+.receipt {
+  margin: 18px auto;
+  line-height: 1.6;
+}
+.receipt header {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 15px;
+  border-bottom: 2px solid #165bce;
+}
+.receipt header b {
+  color: #175cd9;
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+.receipt h2 {
+  font-weight: 800;
+  font-size: 19px;
+  margin: 12px 0 6px;
+}
+.receipt p {
+  margin-bottom: 10px;
+}
+.receipt .money {
+  color: #104cad;
+  font-size: 16px;
+  font-weight: 750;
+}
+.cashgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(154px, 1fr));
+  gap: 9px;
+  margin: 14px 0;
+}
+.cashgrid div {
+  background: #eff5ff;
+  color: #144397;
+  border-radius: 12px;
+  padding: 13px;
+}
+.cashgrid div:last-child {
+  background: #124dbd;
+  color: white;
+}
+.cashgrid strong {
+  display: block;
+  font-size: 17px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.roll .receipt {
+  width: 72mm;
+  max-width: 100%;
+  font-size: 12px;
+}
+.roll .cashline {
+  gap: 4px;
+  padding: 7px 0;
+}
+.roll .cashline span:first-child {
+  flex: 1 1 86px;
+}
+.roll .receipt :is(.money, h2) {
+  font-size: 14px;
+}
+@media print {
+  body:has(.cashpaper[open]) {
+    background: white;
+    margin: 0;
+    color: black;
+  }
+  body:has(.cashpaper[open]) > :not(.cashpaper),
+  .cashpaper .noprint {
+    display: none !important;
+  }
+  .cashpaper[open] {
+    position: static !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: white;
+    border: none;
+    box-shadow: none;
+    print-color-adjust: exact;
+  }
+  .cashpaper::backdrop {
+    background: none;
+  }
+  .receipt {
+    margin: 0 auto;
+  }
+  .cashpaper.roll * {
+    color: black;
+  }
+  .cashpaper.roll header {
+    border-color: black;
+  }
+  .receipt h3 {
+    break-after: avoid;
+  }
+}
+@media print {
+  .cashpaper[open] {
+    border-radius: 0;
+  }
+  .cashpaper:not(.roll) .cashline {
+    padding-block: 7px;
+  }
+  .cashpaper:not(.roll) .receipt {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .cashpaper:not(.roll) .cashgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block: 9px;
+  }
+  .cashpaper:not(.roll) .cashgrid strong {
+    font-size: 14px;
+  }
+  .cashpaper:not(.roll) .receipt header {
+    padding-bottom: 8px;
+  }
+  .cashpaper:not(.roll) .receipt h3 {
+    margin-block: 9px 4px;
+  }
+}

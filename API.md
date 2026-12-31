@@ -32,3 +32,12 @@ Public queue.called payload example {"sequence":41,"number":"C-024","room":"04",
 - POST C/visits/{id}/actions takes revision and action. Options are recall, start, complete, approve, decline, defer, no_show and reinstate. The last five require reason. Queue actions check revision or expected head instead of caching responses by Idempotency-Key. Refresh after conflicts.
 - GET /me/queue/{id} returns status, priority and ahead (nullable). POST /me/queue/{id}/request accepts an empty object from the linked patient.
 - POST C/display/pair takes a boolean revoke. With false, the administrator receives clinic UUID and an opaque key separated by a dot. Send only the key in X-Screen-Key on GET C/display/snapshot, without staff cookies. Response is an array of current public calls, newest sequence first. The screen polls two seconds after each response, clears on failure and suppresses speech on first connection or recovery.
+
+## M4 billing contract
+All endpoints require active clinic membership as secretary or clinic_admin. Writes require CSRF and Idempotency-Key. An identical replay for the same clinic, action, actor and key returns the original result. A changed body conflicts. Refresh the invoice after retrying. Amounts are integer DZD centimes.
+- GET C/billing?day=YYYY-MM-DD lists completed unbilled visits, open invoices and invoices issued or paid/reversed on the selected day. Defaults to the clinic day.
+- POST C/invoices accepts appointmentId and optional discount. Nonzero discounts require admin and reason. Only one invoice per completed visit. Server snapshots the booking fee, multilingual service, clinic and patient details.
+- GET C/invoices/{id} returns a read-only statement. Status derives from balance and paid. Printing is a client action.
+- POST C/invoices/{id}/payments takes method (cash, card or transfer), amount and expectedBalance. A stale balance or excess payment returns 409. No bank data.
+- POST C/invoices/{id}/reversals is admin-only. Supply paymentId and reason to offset the entire original payment exactly once.
+- GET C/reports/daily?day=YYYY-MM-DD is admin-only. Uses a half-open clinic-local calendar day. Returns invoice count, gross, discounts, billed, received, reversed, net, outstanding at day end, payment method breakdown and activity with actor and time.

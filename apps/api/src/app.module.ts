@@ -1,3 +1,4 @@
+import {BillingController} from './clinics/billing.controller.js';
 import {LiveController,PersonalQueueController} from './clinics/live.controller.js';
 import {OperationsController,ActivationController,TicketsController} from './clinics/operations.controller.js';
 import { Module } from '@nestjs/common';
@@ -14,6 +15,7 @@ import { ClinicsController } from './clinics/clinics.controller.js';
 
 @Module({
   controllers: [
+BillingController,
 LiveController,PersonalQueueController,
     OperationsController, ActivationController,TicketsController,
     HealthController,

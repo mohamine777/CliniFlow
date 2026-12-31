@@ -97,7 +97,12 @@ after(async () => {
 });
 
 beforeEach(async (ctx) => {
-  if (ctx.name.startsWith('T10:') || ctx.name.startsWith('T11:')) return; // Continue the T09 arrival in this nested scenario.
+  if (
+    ctx.name.startsWith('T10:') ||
+    ctx.name.startsWith('T11:') ||
+    ctx.name.startsWith('T12:')
+  )
+    return; // Continue the T09 arrival in this nested scenario.
   process.env.DEMO_USER_PASSWORD = DEMO_PW;
   process.env.SEED_MODE = 'fixture';
   await resetTestDatabase(TEST_MIGRATION_URL, { seed: true });
@@ -962,6 +967,118 @@ test('T09: rotate QR and atomically admit only once at the right clinic, five mi
         await ok(act('complete'));
         await ok(post('/display/pair', { revoke: true }, admin));
         assert.equal((await snapshot()).status, 403);
+      },
+    );
+    await t.test(
+      'T12: invoice snapshot, concurrent retry, read-only printing, settlement and linked reversal',
+      async () => {
+        type Bill = {
+          id: string;
+          total: number;
+          balance: number;
+          entries: { id: string }[];
+        };
+        const invoice = { appointmentId: visit.id };
+        assert.equal((await post('/invoices', invoice, doctor)).status, 403);
+        assert.equal(
+          (
+            await post(
+              '/invoices',
+              { ...invoice, discount: 50, reason: 'demo' },
+              next,
+            )
+          ).status,
+          403,
+        );
+        const bill = await ok<Bill>(post('/invoices', invoice, next));
+        assert.equal(bill.total, 250000);
+        assert.equal((await post('/invoices', invoice, admin)).status, 409);
+        const path = '/invoices/' + bill.id;
+        assert.equal(
+          (
+            await get(
+              '/clinics/' + DEMO_IDS.clinics.B + path,
+              await sign('adminB'),
+            )
+          ).status,
+          404,
+        );
+        assert.equal((await get(deskPath + path, owner)).status, 403);
+        const key = randomBytes(18).toString('hex');
+        const pay = (amount = 100000) =>
+          fetch(base + deskPath + path + '/payments', {
+            method: 'POST',
+            headers: {
+              cookie: next.cookie,
+              'x-csrf-token': next.csrfToken,
+              'content-type': 'application/json',
+              'idempotency-key': key,
+            },
+            body: JSON.stringify({
+              method: 'cash',
+              amount,
+              expectedBalance: 250000,
+            }),
+          });
+        const [partial, retry] = await Promise.all([
+          ok<Bill>(pay()),
+          ok<Bill>(pay()),
+        ]);
+        assert.deepEqual(partial, retry);
+        assert.equal(partial.balance, 150000);
+        assert.equal((await pay(1)).status, 409);
+        for (let i = 0; i < 2; i++)
+          assert.deepEqual(
+            await (await get(deskPath + path, next)).json(),
+            partial,
+          );
+        const finish = (amount: number) =>
+          post(
+            path + '/payments',
+            { amount, method: 'card', expectedBalance: 150000 },
+            next,
+          );
+        assert.equal((await finish(150001)).status, 409);
+        const attempts = await Promise.all([finish(150000), finish(150000)]);
+        assert.deepEqual(attempts.map((r) => r.status).sort(), [201, 409]);
+        const full = (await attempts.find((r) => r.ok)!.json()) as Bill;
+        assert.equal(full.balance, 0);
+        assert.equal(full.entries.length, 2);
+        const report = deskPath + '/reports/daily?day=';
+        assert.equal((await get(report + VISIT_DAY, next)).status, 403);
+        const summary = async (day = VISIT_DAY) =>
+          (await get(report + day, admin)).json() as Promise<{
+            outstanding: number;
+            net: number;
+            received: number;
+            reversed: number;
+            count: number;
+            billed: number;
+          }>;
+        assert.equal((await summary()).net, 250000);
+        assert.equal((await summary('2027-01-04')).net, 0);
+        const cancel = {
+          paymentId: partial.entries[0]!.id,
+          reason: 'Synthetic correction',
+        };
+        assert.equal(
+          (await post(path + '/reversals', cancel, next)).status,
+          403,
+        );
+        assert.equal(
+          (await ok<Bill>(post(path + '/reversals', cancel, admin))).balance,
+          100000,
+        );
+        assert.equal(
+          (await post(path + '/reversals', cancel, admin)).status,
+          409,
+        );
+        const r = await summary();
+        assert.equal(r.outstanding, 100000);
+        assert.deepEqual(
+          [r.count, r.billed, r.received, r.reversed, r.net],
+          [1, 250000, 250000, 100000, 150000],
+        );
       },
     );
   } finally {

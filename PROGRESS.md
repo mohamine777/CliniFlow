@@ -1,8 +1,8 @@
 # CliniFlow • Implementation Progress
 
 ## Status
-- **Completed:** M0 (Local foundation), M1 (Marketplace), M2 (Staff operations) and M3 (Live clinic pilot)
-- **Next milestone:** M4 (Billing), pending review.
+- **Completed:** M0 (Local foundation), M1 (Marketplace), M2 (Staff operations) M3 (Live clinic pilot) and M4 (Billing)
+- **Next milestone:** Pilot review before M5. No clinical expansion or deployment.
 - **Data boundary:** Synthetic demo fixtures only (`demo.json`). No real patient data, no external paid APIs, no deployment.
 
 ## Tested Environment & Dependency Versions
@@ -99,3 +99,10 @@
 - Passed npm run typecheck, npm run lint, npm test (6), npm run build and npm run test:e2e (12 including nested T10/T11 on PostgreSQL 19). Next build reports the existing ESLint plugin discovery warning. T10/T11 continue T09 to exercise the same arrival.
 - Headless Chromium against the production web build: C-022 and C-024, reception arrival, patient priority request and doctor approval on C-024, 360px French doctor controls, English admin pairing, Arabic TV, offline blanking, silent recovery, explicit recall, consultation start/end and revocation. Instrumented speech synthesis verified utterance text and count. Physical audio and external TV hardware untested.
 - Pilot limitations: authenticated polling instead of socket transport, so very short calls between polls may be missed. One active pairing key per clinic. Browser speech depends on available voices. Doctor must resolve any active call before moving clinics. No automatic triage or billing. Review on the target devices before moving to M4.
+
+## M4 — cash desk and daily reconciliation
+- Migration 0007_billing.sql adds clinic-scoped, append-only invoices, service lines and payments. Apply with npm run db:migrate after build. RUN.md section 10 includes the walkthrough. No new dependencies or secrets.
+- Appointment-level price snapshot, unique invoice per completed visit, partial receipts and full linked corrections. Admin-only discount, reversal and reporting. Reception can issue, collect and reprint. The report distinguishes issued value, gross receipts, reversals, net and cumulative end-of-day receivables.
+- npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (13 on isolated PostgreSQL 19) passed. Existing Next ESLint plugin warning remains. Nested T12 continues T09–T11, tests competing payments, replay and changed payloads, overpayment, cross-clinic access, reversal and reconciliation.
+- Chromium production build: Arabic admin applied 100.25 DZD discount, French reception at 360px recorded 1000.50 and 1499.50 on a second invoice, English admin reversed 1499.50 and verified net 1000.50. Checked prior day and rendered PDF prints at A4 and 80 mm. A short report and three-entry receipt each fit one page. Physical printers untested.
+- Pilot scope: one service per completed visit, full payment reversal only, manual recording of external transactions. No external charges, refunds, statutory tax logic or fiscal certification. Review with qualified local advisors before operational use. No deployment.

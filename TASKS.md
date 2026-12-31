@@ -5,7 +5,7 @@ Check a box only after implementation, verification and documentation. Run earli
 - [x] M1 • Marketplace. Seed two independent clinics and a shared practitioner. Build translated search, published profile, morning availability, authenticated confirmation, persistent My visits and cancellation. Enforce transactional capacity and shared doctor occupancy. Test T03–T06 and T15. Stop here on first invocation. No public deployment.
 - [x] M2 • Staff operations. Admin invites and suspension, receptionist file search, walk-in, patient activation, schedule editor with breaks, exceptions and capacity. Paper + QR ticket and scanner with manual fallback. Test T07–T09.
 - [x] M3 • Live clinic. Waiting queue, priority review, doctor controls, paired TV, audio and reconnect. Test T10–T11. Demonstrate the full 10:30 scenario.
-- [ ] M4 • Billing. Price snapshots, payments, reversals, daily totals, activity log and print. Test T12. Pilot demo ends here.
+- [x] M4 • Billing. Price snapshots, payments, reversals, daily totals, activity log and print. Test T12. Pilot demo ends here.
 - [ ] M5 • Clinical expansion. Care grants, versioned notes, documents, specialty templates and surgery resource reservations. Test T13–T14. Require clinical review before use.
 - [ ] M6 • Marketplace operations. Clinic publication review, shift/hybrid modes, atomic rescheduling, opt-in waitlist, reminders, family delegation, aggregate metrics. Test T16 and role revocation.
 - [ ] M7 • Operational readiness. Rehearse offline recovery, privacy controls and restore. Complete RELEASE.md. Record separate approval before any live launch.

@@ -125,3 +125,21 @@ npm.cmd run dev
 3. In /ar/admin use adminA to issue a private display code. On the same computer open http://127.0.0.1:3000/tv/ar in a separate browser profile, enter the code, and connect with sound. French and English are /tv/fr and /tv/en. The code lasts 12 hours of real time. Re-pairing invalidates older codes. Do not share staff credentials with a screen. Browser sound needs a compatible installed voice and a user gesture. After reload, turn sound on again. Localhost is only accessible on this computer.
 4. Check in using receptionA via QR image or verified lookup. In /en/visits the waiting patient may request priority review. In /fr/admin choose doctorD1 at Atlas, review the request with a reason and set Disponible. Check that Pause blocks Suivant. Call the next number. Reconnect the TV and verify silence until Rappeler. Commencer clears the public call. Terminer releases the doctor.
 5. A deferral lasts five minutes of clinic time. With a frozen clock, advance the override and restart to test eligibility. A no-show retains its reservation for reinstatement.
+
+## 10. Cash desk and daily close (M4)
+Keep the isolated PostgreSQL instance running. Stop old Node processes and switch to feature/m4-billing. From the repository root run:
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+npm.cmd run db:migrate
+npm.cmd run dev
+```
+
+No database reset, seed replacement or new credentials are needed. Use synthetic data only.
+
+1. Complete a visit as in section 9. In /ar/admin, /fr/admin or /en/admin sign in as receptionA or adminA. Open Billing & payments below the queue. Refresh to see the completed visit. Already issued visits move out of the unbilled list. Search by ticket, patient or invoice number.
+2. Confirm the invoice. Only an administrator may apply a discount with a reason at issuance. UI amounts are in DZD with two decimal places. The API uses integer centimes. The fixture fee of 2500 DZD comes from the booking. Recording 1000 DZD in cash leaves 1500 DZD. Record the balance using another method if desired.
+3. Choose A4 or 80 mm and print. For thermal output select an 80 mm roll in the printer settings and disable browser page headers/footers. Reprints are read only. Entries record payments received outside CliniFlow. No payment processor or bank connection is used.
+4. As adminA select a date and open Daily report. The report uses clinic-local days. Receipts include payments on older invoices. Outstanding includes debts from earlier dates. To correct a payment, open its invoice, select Reverse, supply the reason and confirm. A full compensating entry reopens that balance. This does not transfer funds.
+5. Refresh before reconciling with another cashier. Check the ledger after any network interruption. The open register refreshes every 15 seconds while visible and outside a dialog. Invoice and report dialogs are snapshots, reopen them for current data.
