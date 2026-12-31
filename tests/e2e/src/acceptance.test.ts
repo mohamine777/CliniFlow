@@ -96,7 +96,8 @@ after(async () => {
   }
 });
 
-beforeEach(async () => {
+beforeEach(async (ctx) => {
+  if (ctx.name.startsWith('T10:') || ctx.name.startsWith('T11:')) return; // Continue the T09 arrival in this nested scenario.
   process.env.DEMO_USER_PASSWORD = DEMO_PW;
   process.env.SEED_MODE = 'fixture';
   await resetTestDatabase(TEST_MIGRATION_URL, { seed: true });
@@ -758,7 +759,7 @@ test('T08: reserved seat, break, blocked edits, walk-in and later activation wit
   const visitor = await login('visitorDemo');
   await ok(send('/tickets', { appointmentId: visit.id }, visitor));
 });
-test('T09: rotate QR and atomically admit only once at the right clinic, five minutes late', async () => {
+test('T09: rotate QR and atomically admit only once at the right clinic, five minutes late', async (t) => {
   const patient = await login('patientOne'),
     staff = await login('receptionA');
   const visit = await ok<{ id: string }>(
@@ -847,6 +848,122 @@ test('T09: rotate QR and atomically admit only once at the right clinic, five mi
       lateMinutes: 5,
       status: 'waiting',
     });
+    const sign = async (identifier: string) => {
+      const r = await send(
+        '/sessions',
+        { identifier, password: DEMO_PW },
+        undefined,
+        base,
+      );
+      return {
+        ...staff,
+        cookie: r.headers.get('set-cookie')!.split(';')[0]!,
+        csrfToken: ((await r.json()) as ClientSession).csrfToken,
+      };
+    };
+    const doctor = await sign('doctorD1'),
+      admin = await sign('adminA'),
+      owner = await sign('patientOne');
+    const get = (path: string, s: ClientSession) =>
+      fetch(base + path, { headers: { Cookie: s.cookie } });
+    const post = (path: string, data: object, s = doctor) =>
+      send(deskPath + path, data, s, base);
+    const call = () => post('/queue/next', { expected: visit.id });
+    const board = async () => {
+      const res = await get(deskPath + '/queue', doctor);
+      assert.equal(res.status, 200);
+      const v = (
+        (await res.json()) as {
+          visits: { id: string; revision: number; status: string }[];
+        }
+      ).visits.find((x) => x.id === visit.id);
+      assert.ok(v);
+      return v;
+    };
+    const act = async (action: string, reason?: string, s = doctor) =>
+      post(
+        '/visits/' + visit.id + '/actions',
+        { action, reason, revision: (await board()).revision },
+        s,
+      );
+    await t.test(
+      'T11: break blocks calls, only assigned physician can review with reason',
+      async () => {
+        await ok(post('/queue/state', { state: 'break' }));
+        assert.equal((await call()).status, 409);
+        await ok(post('/queue/state', { state: 'available' }));
+        const personal = '/me/queue/' + visit.id;
+        assert.equal(
+          (await get(personal, await sign('patientTwo'))).status,
+          404,
+        );
+        await ok(send(personal + '/request', {}, owner, base));
+        assert.equal((await act('approve', 'review', next)).status, 403);
+        assert.equal(
+          (await act('approve', 'review', await sign('doctorD2'))).status,
+          409,
+        );
+        assert.equal((await act('approve')).status, 409);
+        await ok(act('approve', 'review'));
+        assert.deepEqual(await (await get(personal, owner)).json(), {
+          priority: 'approved',
+          ahead: 0,
+          status: 'waiting',
+        });
+        const c = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+        await c.connect();
+        try {
+          assert.equal(
+            (
+              await c.query(
+                "SELECT FROM audit_events WHERE object_id=$1 AND action='queue.approve' AND reason_code='review'",
+                [visit.id],
+              )
+            ).rowCount,
+            1,
+          );
+        } finally {
+          await c.end();
+        }
+      },
+    );
+    await t.test(
+      'T10: concurrent calls, isolated reconnect, explicit recall and screen revocation',
+      async () => {
+        const { code } = await ok<{ code: string }>(
+          post('/display/pair', { revoke: false }, admin),
+        );
+        const snapshot = (clinic = deskPath) =>
+          fetch(base + clinic + '/display/snapshot', {
+            headers: { 'x-screen-key': code.split('.')[1]! },
+          });
+        assert.equal(
+          (await snapshot('/clinics/' + DEMO_IDS.clinics.B)).status,
+          403,
+        );
+        const both = await Promise.all([call(), call()]);
+        assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+        const data = (await (await snapshot()).json()) as {
+          sequence: number;
+        }[];
+        assert.deepEqual(data, [
+          {
+            number: 'C-024',
+            room: '04',
+            sequence: data[0]?.sequence,
+            status: 'called',
+          },
+        ]);
+        assert.deepEqual(await (await snapshot()).json(), data);
+        const recall = await ok<{ sequence: number }>(act('recall'));
+        assert.ok(recall.sequence > data[0]!.sequence);
+        await ok(act('start'));
+        assert.deepEqual(await (await snapshot()).json(), []);
+        await ok(act('complete'));
+        await ok(post('/display/pair', { revoke: true }, admin));
+        assert.equal((await snapshot()).status, 403);
+      },
+    );
   } finally {
     later.kill('SIGTERM');
   }

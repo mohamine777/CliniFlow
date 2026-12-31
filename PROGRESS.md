@@ -1,8 +1,8 @@
 # CliniFlow • Implementation Progress
 
 ## Status
-- **Completed:** M0 (Local foundation) M1 (Marketplace) and M2 (Staff operations)
-- **Next milestone:** M3 (Live clinic), pending review.
+- **Completed:** M0 (Local foundation), M1 (Marketplace), M2 (Staff operations) and M3 (Live clinic pilot)
+- **Next milestone:** M4 (Billing), pending review.
 - **Data boundary:** Synthetic demo fixtures only (`demo.json`). No real patient data, no external paid APIs, no deployment.
 
 ## Tested Environment & Dependency Versions
@@ -92,3 +92,10 @@
 - receptionA can search, register without login, book, print or enable later activation after verification. Generate QR explicitly from a confirmed booking. Reissuing invalidates the earlier code. The reception photo picker decodes locally, with a verified manual alternative. Use the clinic day shown by the fixture clock. Only the arrival state is implemented. Live queue controls and TV belong to M3.
 - Tested with Node 24.24.0, npm 11.21.3, isolated PostgreSQL 19, qrcode.react 4.2.0 and jsqr 1.4.0. npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (10) passed. T07–09 include suspension, expiry, schedule repetition/replacement, reserved slots and concurrent redemption.
 - Chromium production build with synthetic accounts: Arabic doctor schedule at 360px, French walk-in booking and image-based QR admission, English admin invitation and activation, then Arabic secretary sign-in. No physical camera or paper printer tested. Pilot only. Review before M3.
+
+## M3 — live clinic pilot
+- Apply 0006_live_queue.sql using npm run db:migrate after building. See RUN.md section 9. No new dependencies. Synthetic data only.
+- Added staff and patient queue views, audited physician decisions, duty states, one active claim per practitioner across clinics, restricted display snapshots and explicit recall. A 12-hour display code is held in the TV tab. Pairing and revocation are admin-only.
+- Passed npm run typecheck, npm run lint, npm test (6), npm run build and npm run test:e2e (12 including nested T10/T11 on PostgreSQL 19). Next build reports the existing ESLint plugin discovery warning. T10/T11 continue T09 to exercise the same arrival.
+- Headless Chromium against the production web build: C-022 and C-024, reception arrival, patient priority request and doctor approval on C-024, 360px French doctor controls, English admin pairing, Arabic TV, offline blanking, silent recovery, explicit recall, consultation start/end and revocation. Instrumented speech synthesis verified utterance text and count. Physical audio and external TV hardware untested.
+- Pilot limitations: authenticated polling instead of socket transport, so very short calls between polls may be missed. One active pairing key per clinic. Browser speech depends on available voices. Doctor must resolve any active call before moving clinics. No automatic triage or billing. Review on the target devices before moving to M4.

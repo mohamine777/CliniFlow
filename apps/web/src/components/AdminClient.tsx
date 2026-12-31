@@ -1,4 +1,5 @@
 'use client';
+import { Queue } from './Queue';
 import { Operations } from './Operations';
 
 import { useEffect, useState } from 'react';
@@ -165,13 +166,22 @@ export function AdminClient({ locale }: { locale: Locale }) {
       )}
 
       {overview?.clinic.id === selectedClinicId && (
-        <Operations
-          key={selectedClinicId}
-          clinic={selectedClinicId}
-          roles={roles}
-          locale={locale}
-          refresh={() => refresh((n) => n + 1)}
-        />
+        <>
+          {' '}
+          <Queue
+            key={selectedClinicId}
+            locale={locale}
+            clinic={selectedClinicId}
+            roles={roles}
+          />
+          <Operations
+            key={selectedClinicId}
+            clinic={selectedClinicId}
+            roles={roles}
+            locale={locale}
+            refresh={() => refresh((n) => n + 1)}
+          />
+        </>
       )}
       {overview && overview.clinic.id === selectedClinicId && (
         <>

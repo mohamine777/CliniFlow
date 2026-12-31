@@ -1,0 +1,199 @@
+.livepanel {
+  margin-block: 22px;
+  background: white;
+  border-radius: 22px;
+  border: 1px solid #d7e5fa;
+  box-shadow: 0 9px 24px #1845960a;
+  overflow: hidden;
+  font-size: 14px;
+  color: #112f5d;
+}
+.livepanel header,
+.livepanel h2,
+.qline,
+.personal,
+.wall header,
+.wall nav,
+.wall button,
+.wall header b,
+.wall article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.livepanel header {
+  background: linear-gradient(108deg, #103995, #1266d9);
+  color: white;
+  justify-content: space-between;
+  padding: 17px clamp(12px, 3vw, 26px);
+}
+.livepanel h2 {
+  font-size: 19px;
+  font-weight: 800;
+}
+.livepanel header span {
+  background: #ffffff1c;
+  border-radius: 32px;
+  font-size: 12px;
+  padding: 6px 14px;
+}
+.livepanel header span:before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #82f4ce;
+  margin-inline-end: 7px;
+}
+.livepanel fieldset {
+  min-width: 0;
+  padding: 0 clamp(12px, 3vw, 26px);
+}
+.livepanel article,
+.livepanel fieldset > details {
+  padding-block: 12px;
+  border-bottom: 1px solid #e2eaf7;
+}
+.qline {
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.qline > strong:first-child {
+  font-size: 16px;
+  flex: 1 1 210px;
+}
+.qline span {
+  flex: 1 1 150px;
+  font-weight: 600;
+}
+.qline small {
+  display: block;
+  font-weight: 500;
+  color: #526886;
+  margin-top: 5px;
+}
+.qline b {
+  font-size: 20px;
+  color: #1151c2;
+  font-variant-numeric: tabular-nums;
+}
+.qline em {
+  font-weight: 700;
+  font-size: 12px;
+  font-style: normal;
+  color: #8d4507;
+  background: #fff4d6;
+  padding: 6px 9px;
+  border-radius: 12px;
+}
+.qline select {
+  border: 1px solid #cadbf6;
+  border-radius: 10px;
+  min-height: 43px;
+  padding-inline: 12px;
+  background: #f6f9ff;
+}
+.onair {
+  background: #eaf4ff;
+  border-radius: 14px;
+  padding: 7px 15px;
+}
+.livepanel summary,
+.livepanel a {
+  cursor: pointer;
+  color: #1458c6;
+  font-weight: 700;
+  padding-block: 8px;
+}
+.livepanel summary svg,
+.livepanel span svg {
+  display: inline;
+  margin-inline-end: 8px;
+}
+.livepanel details p,
+.livepanel input,
+.personal {
+  margin-block: 10px;
+}
+.livepanel [role='alert'] {
+  padding: 12px;
+  color: #932239;
+}
+.wall {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 80% 0%, #154ea7, transparent 68%), #061e49;
+  color: white;
+  padding: 3vw 5vw;
+  display: flex;
+  flex-direction: column;
+  gap: 4vh;
+}
+.wall header,
+.wall article {
+  justify-content: space-between;
+}
+.wall header b {
+  font-size: clamp(22px, 2.5vw, 60px);
+}
+.wall button {
+  border: 1px solid #ffffff47;
+  padding: 10px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.wall h1 {
+  font-size: clamp(23px, 3vw, 82px);
+  font-weight: 700;
+}
+.wall form {
+  margin: auto;
+  width: min(100%, 480px);
+  padding: 32px;
+  background: #fff;
+  color: #122c57;
+  border-radius: 24px;
+  display: grid;
+  gap: 25px;
+}
+.wall form input {
+  display: block;
+  width: 100%;
+  border: 1px solid #a6bfdf;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 7px;
+}
+.wall form button {
+  background: #1556d5;
+  justify-content: center;
+  color: white;
+}
+.wall article {
+  font-size: clamp(30px, 5vw, 148px);
+  font-weight: 700;
+  border-bottom: 1px solid #ffffff38;
+  padding: 2vw 3vw;
+}
+.wall article:first-child {
+  background: white;
+  color: #1045ac;
+  border-radius: 2vw;
+  font-size: clamp(34px, 7vw, 200px);
+  padding-block: 5vh;
+}
+.wall article:first-child b {
+  font-size: clamp(54px, 12vw, 360px);
+  letter-spacing: -0.035em;
+}
+.wall article:first-child span {
+  background: #eaf3ff;
+  border-radius: 1.5vw;
+  padding: 1vw 2vw;
+}
+.wall article b {
+  font-variant-numeric: tabular-nums;
+}

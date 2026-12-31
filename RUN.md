@@ -105,3 +105,23 @@ npm.cmd run test
 npm.cmd run test:e2e
 ```
 *(Ensure isolated PostgreSQL is running before `npm.cmd run test:e2e`.)*
+
+## 9. Live queue walkthrough (M3, synthetic data only)
+Keep PostgreSQL running. Stop both Node processes before changing branches. Run the following commands after switching to feature/m3-live-queue. Do not reset or reseed an existing development database.
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+npm.cmd run db:migrate
+npm.cmd run dev
+```
+
+1. With the existing fixture clock on January 4, book the 10:30 visit on January 5 as patientOne per section 7. Keep the booking. A used fixture may have a different number or occupied slot.
+2. Stop npm run dev and restart both services in the same PowerShell window with the following temporary simulation time. Sign in again in separate browser profiles. This freezes the clock. Remove the override with `Remove-Item Env:TEST_CLOCK_ISO` after stopping the demo.
+```powershell
+$env:TEST_CLOCK_ISO = "2027-01-05T10:35:00+01:00"
+npm.cmd run dev
+```
+3. In /ar/admin use adminA to issue a private display code. On the same computer open http://127.0.0.1:3000/tv/ar in a separate browser profile, enter the code, and connect with sound. French and English are /tv/fr and /tv/en. The code lasts 12 hours of real time. Re-pairing invalidates older codes. Do not share staff credentials with a screen. Browser sound needs a compatible installed voice and a user gesture. After reload, turn sound on again. Localhost is only accessible on this computer.
+4. Check in using receptionA via QR image or verified lookup. In /en/visits the waiting patient may request priority review. In /fr/admin choose doctorD1 at Atlas, review the request with a reason and set Disponible. Check that Pause blocks Suivant. Call the next number. Reconnect the TV and verify silence until Rappeler. Commencer clears the public call. Terminer releases the doctor.
+5. A deferral lasts five minutes of clinic time. With a frozen clock, advance the override and restart to test eligibility. A no-show retains its reservation for reinstatement.

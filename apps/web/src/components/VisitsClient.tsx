@@ -1,4 +1,5 @@
 'use client';
+import { MyQueue } from './Queue';
 import { Ticket } from './Tickets';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -46,6 +47,24 @@ export function VisitsClient({ locale }: { locale: Locale }) {
     }
   }, [session, loadVisits]);
 
+  useEffect(() => {
+    if (!session) return;
+    let live = true;
+    const timer = setInterval(async () => {
+      try {
+        const result = await apiFetch<{ items: BookingResponse[] }>(
+          '/me/bookings',
+        );
+        if (live) setItems(result.items);
+      } catch {
+        /* keep the last visit list */
+      }
+    }, 6000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [session]);
   async function onCancel(booking: BookingResponse) {
     if (!session || offline || cancelingId) return;
     if (!window.confirm(t(locale, 'cancelConfirm'))) return;
@@ -223,10 +242,17 @@ export function VisitsClient({ locale }: { locale: Locale }) {
                       </bdi>{' '}
                       · <bdi>{formatDzd(b.feeCentimes, locale)}</bdi>
                     </p>
-                    <p className="text-xs text-[var(--cf-muted)]">
+                    <div className="text-xs text-[var(--cf-muted)]">
+                      {b.status === 'waiting' && (
+                        <MyQueue
+                          locale={locale}
+                          visit={b.id}
+                          refresh={loadVisits}
+                        />
+                      )}
                       {b.status === 'confirmed' &&
                         t(locale, 'checkinInstructions')}
-                    </p>
+                    </div>
                   </div>
                 </div>
 

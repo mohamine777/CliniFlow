@@ -3,6 +3,7 @@ import '@fontsource-variable/noto-sans-arabic';
 import type { Metadata } from 'next';
 import './globals.css';
 import './operations.css';
+import './live.css';
 
 export const metadata: Metadata = {
   title: 'CliniFlow',

@@ -26,3 +26,9 @@ POST /me/bookings with {"slotId":"slot-demo-1030","serviceId":"svc-cardio"} uses
 confirmed → waiting → called → consulting → completed. Arrival timestamp and waiting insertion are atomic. called → waiting on defer. confirmed → canceled or no_show. Rescheduling closes the former booking as moved. Payment state is independent: draft → issued → partial → paid, with linked reversals.
 ## Events
 Public queue.called payload example {"sequence":41,"number":"C-024","room":"04","status":"called"}. Private booking.changed and doctor.state_changed are separately authorized. Never send a full visit object to the display.
+
+## Implemented M3 endpoints
+- GET C/queue returns doctor states and role-scoped visits. POST C/queue/state accepts state available, off, delayed, break or operating. Consulting is derived from the active visit. POST C/queue/next takes expected (head visit UUID). Changed heads and competing claims return 409.
+- POST C/visits/{id}/actions takes revision and action. Options are recall, start, complete, approve, decline, defer, no_show and reinstate. The last five require reason. Queue actions check revision or expected head instead of caching responses by Idempotency-Key. Refresh after conflicts.
+- GET /me/queue/{id} returns status, priority and ahead (nullable). POST /me/queue/{id}/request accepts an empty object from the linked patient.
+- POST C/display/pair takes a boolean revoke. With false, the administrator receives clinic UUID and an opaque key separated by a dot. Send only the key in X-Screen-Key on GET C/display/snapshot, without staff cookies. Response is an array of current public calls, newest sequence first. The screen polls two seconds after each response, clears on failure and suppresses speech on first connection or recovery.
