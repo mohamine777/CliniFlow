@@ -1,4 +1,5 @@
 'use client';
+import { Documents } from './Clinical';
 import { MyQueue } from './Queue';
 import { Ticket } from './Tickets';
 
@@ -140,6 +141,7 @@ export function VisitsClient({ locale }: { locale: Locale }) {
 
   return (
     <div className="space-y-6">
+      <Documents locale={locale} />
       <div className="page-title patient-heading">
         <div className="glyph">
           <CalendarDays aria-hidden />

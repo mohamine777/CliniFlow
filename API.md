@@ -41,3 +41,9 @@ All endpoints require active clinic membership as secretary or clinic_admin. Wri
 - POST C/invoices/{id}/payments takes method (cash, card or transfer), amount and expectedBalance. A stale balance or excess payment returns 409. No bank data.
 - POST C/invoices/{id}/reversals is admin-only. Supply paymentId and reason to offset the entire original payment exactly once.
 - GET C/reports/daily?day=YYYY-MM-DD is admin-only. Uses a half-open clinic-local calendar day. Returns invoice count, gross, discounts, billed, received, reversed, net, outstanding at day end, payment method breakdown and activity with actor and time.
+
+## M5 clinical simulation
+- GET C/encounters lists assigned consulting/completed visits. GET C/encounters/{visit} returns permitted same-patient history in that clinic, eligible resources and selected visit surgery blocks. Suspended or unrelated staff have no chart grant.
+- POST C/encounters accepts visit, previous (0 for initial), reason for amendments and draft. Kinds: note (history, observations, assessment, plan, optional specialty), summary (summary), prescription (medication, instructions, duration). Each save appends a version. Stale revisions conflict.
+- POST C/encounters/{visit}/release accepts versionId and reviewed=true. Only the latest authored prescription or summary is eligible. POST C/encounters/{visit}/withdraw accepts document. GET /me/documents and GET /me/documents/{id} return current releases for the requesting self-linked patient. Private text is never returned by those endpoints.
+- POST C/surgeries accepts visit, plan, start (ISO with offset), minutes, preparation and cleanup (minutes), theatre, anesthesia and equipment resource IDs. The surgeon is derived from the assigned appointment. A conflict rolls back the entire block. POST C/surgeries/{id}/cancel requires reason. All mutations require session and CSRF.

@@ -143,3 +143,23 @@ No database reset, seed replacement or new credentials are needed. Use synthetic
 3. Choose A4 or 80 mm and print. For thermal output select an 80 mm roll in the printer settings and disable browser page headers/footers. Reprints are read only. Entries record payments received outside CliniFlow. No payment processor or bank connection is used.
 4. As adminA select a date and open Daily report. The report uses clinic-local days. Receipts include payments on older invoices. Outstanding includes debts from earlier dates. To correct a payment, open its invoice, select Reverse, supply the reason and confirm. A full compensating entry reopens that balance. This does not transfer funds.
 5. Refresh before reconciling with another cashier. Check the ledger after any network interruption. The open register refreshes every 15 seconds while visible and outside a dialog. Invoice and report dialogs are snapshots, reopen them for current data.
+
+## 11. Clinical simulation (M5)
+Use fictitious data only. The sample templates, roster, procedure blocks and prescription printouts require independent clinical and privacy review before operational use. Do not submit real medical information.
+
+Stop both Node processes. Keep PostgreSQL running, switch to feature/m5-clinical-records, then run from the repository root:
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+npm.cmd run db:migrate
+npm.cmd run dev
+```
+
+Migration 0008 adds the M5 tables and recognizes the synthetic Atlas fixtures on upgrade. No database reset or re-seed needed. Fresh demos should run the usual db:seed after migration. Sections 7 and 9 describe the demo booking and arrival.
+
+1. Use doctorD1 at Atlas in /en/admin. Start or complete the consultation in the queue. Open Medical records and refresh. Search by ticket, patient or file number. Only assigned consultations in progress or completed are eligible.
+2. Select the visit. Save a private note. Open the same tab again to append an amendment with a reason. History keeps prior versions. The doctor sees only visits assigned to them in that clinic.
+3. Create a synthetic visit summary or prescription using placeholder text only. Expand its version in History, read it and explicitly release after review. A draft amendment does not replace the released copy until separately reviewed. Withdraw the old document immediately if it should no longer be available. Withdrawal cannot recall copies already opened, saved or printed.
+4. In a separate browser profile use patientOne at /ar/visits. Open My documents, refresh and choose a released document to print. Private notes are never listed. Only verified self links are supported.
+5. On the doctor's Surgery tab choose a future date in Algiers time and enter preparation, procedure and cleanup durations in minutes. Demo D1, theatre 05, team A and kit A are synthetic resources, not practitioner credentials. Confirm and inspect the entire reserved window under History. Cancellation requires a reason and is available before preparation begins. The pilot uses a seeded roster, without a credentialing interface.

@@ -1,4 +1,5 @@
 'use client';
+import { Clinical } from './Clinical';
 import { Billing } from './Billing';
 import { Queue } from './Queue';
 import { Operations } from './Operations';
@@ -181,6 +182,13 @@ export function AdminClient({ locale }: { locale: Locale }) {
               clinic={selectedClinicId}
               locale={locale}
               admin={roles.includes('clinic_admin')}
+            />
+          )}
+          {roles.includes('doctor') && (
+            <Clinical
+              key={'chart-' + selectedClinicId}
+              clinic={selectedClinicId}
+              locale={locale}
             />
           )}
           <Operations

@@ -100,7 +100,9 @@ beforeEach(async (ctx) => {
   if (
     ctx.name.startsWith('T10:') ||
     ctx.name.startsWith('T11:') ||
-    ctx.name.startsWith('T12:')
+    ctx.name.startsWith('T12:') ||
+    ctx.name.startsWith('T13:') ||
+    ctx.name.startsWith('T14:')
   )
     return; // Continue the T09 arrival in this nested scenario.
   process.env.DEMO_USER_PASSWORD = DEMO_PW;
@@ -1079,6 +1081,140 @@ test('T09: rotate QR and atomically admit only once at the right clinic, five mi
           [r.count, r.billed, r.received, r.reversed, r.net],
           [1, 250000, 250000, 100000, 150000],
         );
+      },
+    );
+    const chartPath = '/encounters/' + visit.id;
+    await t.test(
+      'T13: care scope, immutable amendments, explicit review, patient-only documents and withdrawal',
+      async () => {
+        for (const actor of [next, admin, owner])
+          assert.equal((await get(deskPath + chartPath, actor)).status, 403);
+        assert.equal(
+          (await get(deskPath + chartPath, await sign('doctorD2'))).status,
+          404,
+        );
+        const draft = {
+          kind: 'note',
+          history: 'demo',
+          observations: 'fixture',
+          assessment: 'synthetic',
+          plan: 'draft',
+        };
+        const save = (previous: number, body: object) =>
+          post('/encounters', {
+            visit: visit.id,
+            previous,
+            draft: body,
+            ...(previous ? { reason: 'correction' } : {}),
+          });
+        const first = await ok<{ id: string }>(save(0, draft));
+        await ok(save(1, { ...draft, plan: 'amended' }));
+        assert.equal((await save(1, draft)).status, 409);
+        const release = (versionId: string) =>
+          post(chartPath + '/release', { versionId, reviewed: true });
+        assert.equal((await release(first.id)).status, 409);
+        const chart = (await (
+          await get(deskPath + chartPath, doctor)
+        ).json()) as { history: { version: number }[] };
+        assert.deepEqual(
+          chart.history.map((x) => x.version),
+          [2, 1],
+        );
+        const rx = {
+          kind: 'prescription',
+          medication: 'Demo only',
+          instructions: 'Placeholder',
+          duration: 'Fixture',
+        };
+        const version = await ok<{ id: string }>(save(0, rx));
+        const mine = '/me/documents';
+        assert.deepEqual(await (await get(mine, owner)).json(), []);
+        const published = await ok<{ id: string }>(release(version.id));
+        const file = mine + '/' + published.id;
+        for (const s of [next, admin, await sign('patientTwo')])
+          assert.equal((await get(file, s)).status, 404);
+        assert.deepEqual(
+          ((await (await get(file, owner)).json()) as { content: object })
+            .content,
+          rx,
+        );
+        const revised = await ok<{ id: string }>(
+          save(1, { ...rx, medication: 'Revised demo' }),
+        );
+        assert.equal((await get(file, owner)).status, 200);
+        const current = await ok<{ id: string }>(release(revised.id));
+        assert.equal((await get(file, owner)).status, 404);
+        await ok(post(chartPath + '/withdraw', { document: current.id }));
+        assert.deepEqual(await (await get(mine, owner)).json(), []);
+      },
+    );
+    await t.test(
+      'T14: theatre resources booked atomically, equipment-only conflict, cleanup and cancellation',
+      async () => {
+        const d = (await (await get(deskPath + chartPath, doctor)).json()) as {
+          resources: { id: string; role: string }[];
+        };
+        const resource = (r: string) =>
+          d.resources.find((x) => x.role === r)!.id;
+        const plan = {
+          visit: visit.id,
+          plan: 'Demo only',
+          start: '2027-01-06T12:00:00+01:00',
+          minutes: 60,
+          preparation: 15,
+          cleanup: 20,
+          theatre: resource('theatre'),
+          equipment: resource('equipment'),
+          anesthesia: resource('anesthesia'),
+        };
+        const schedule = () => post('/surgeries', plan);
+        assert.equal((await post('/surgeries', plan, next)).status, 403);
+        const client = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+        await client.connect();
+        try {
+          const blocked = (
+            await client.query(
+              `INSERT INTO reservations(id,resource_id,clinic_id,start_at,end_at,kind) VALUES(gen_random_uuid(),$1,$2,'2027-01-06 13:10+01','2027-01-06 13:20+01','exception') RETURNING id`,
+              [plan.equipment, DEMO_IDS.clinics.A],
+            )
+          ).rows[0];
+          assert.equal((await schedule()).status, 409);
+          const blocks = async () =>
+            (
+              await client.query(
+                "SELECT FROM reservations WHERE kind='surgery_block' AND active",
+              )
+            ).rowCount;
+          assert.equal(await blocks(), 0);
+          assert.equal(
+            (await client.query('SELECT FROM surgeries')).rowCount,
+            0,
+          );
+          await client.query(
+            'UPDATE reservations SET active=false WHERE id=$1',
+            [blocked.id],
+          );
+          const s = await ok<{ id: string }>(schedule());
+          assert.equal(await blocks(), 4);
+          assert.equal((await schedule()).status, 409);
+          assert.equal(
+            (
+              await client.query(
+                "SELECT FROM reservations WHERE surgery_id=$1 AND start_at='2027-01-06 11:45+01' AND end_at='2027-01-06 13:20+01'",
+                [s.id],
+              )
+            ).rowCount,
+            4,
+          );
+          await ok(
+            post('/surgeries/' + s.id + '/cancel', {
+              reason: 'Synthetic test',
+            }),
+          );
+          assert.equal(await blocks(), 0);
+        } finally {
+          await client.end();
+        }
       },
     );
   } finally {

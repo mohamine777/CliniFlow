@@ -1,8 +1,8 @@
 # CliniFlow • Implementation Progress
 
 ## Status
-- **Completed:** M0 (Local foundation), M1 (Marketplace), M2 (Staff operations) M3 (Live clinic pilot) and M4 (Billing)
-- **Next milestone:** Pilot review before M5. No clinical expansion or deployment.
+- **Completed:** M0 (Local foundation), M1 (Marketplace), M2 (Staff operations), M3 (Live clinic pilot), M4 (Billing) and M5 (Clinical simulation)
+- **Next milestone:** Review the synthetic pilot before M6. No deployment.
 - **Data boundary:** Synthetic demo fixtures only (`demo.json`). No real patient data, no external paid APIs, no deployment.
 
 ## Tested Environment & Dependency Versions
@@ -106,3 +106,11 @@
 - npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (13 on isolated PostgreSQL 19) passed. Existing Next ESLint plugin warning remains. Nested T12 continues T09–T11, tests competing payments, replay and changed payloads, overpayment, cross-clinic access, reversal and reconciliation.
 - Chromium production build: Arabic admin applied 100.25 DZD discount, French reception at 360px recorded 1000.50 and 1499.50 on a second invoice, English admin reversed 1499.50 and verified net 1000.50. Checked prior day and rendered PDF prints at A4 and 80 mm. A short report and three-entry receipt each fit one page. Physical printers untested.
 - Pilot scope: one service per completed visit, full payment reversal only, manual recording of external transactions. No external charges, refunds, statutory tax logic or fiscal certification. Review with qualified local advisors before operational use. No deployment.
+
+## M5 — clinic-scoped medical records and theatre simulation
+- Apply migration 0008 after building. RUN.md section 11 documents the walkthrough. No new dependencies or environment keys. No real patient data or external integrations.
+- The assigned practitioner on a consulting/completed visit is the care grant. Both API and PostgreSQL check the clinician. Private append-only notes, reviewed summaries and clinician-entered prescription drafts use versioned templates. Released snapshots are separately scoped to active self links. Review, withdrawal, chart access and procedure changes are audited without storing clinical text in the audit details.
+- Scheduling reserves the surgeon, anesthesia unit, room and kit together. The database exclusion constraints cover preparation and cleanup. Cancellation releases all allocations. The directory and reception slot lists now account for occupied rooms.
+- npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (15 including T13 and T14) passed on isolated PostgreSQL 19. Next still warns about ESLint plugin discovery. Verified both upgrade on an existing synthetic database and fresh test creation.
+- Chromium production web build: saved a note, issued a reviewed demo prescription, opened and printed it from the Arabic patient portal, scheduled and cancelled a theatre block, and checked the French doctor screen and Arabic patient screen at 360 px. PDF output contained the released text, without the private note or ticket list.
+- Limitations: fixed v1 templates with cardiology, dental and general labels, one synthetic operating roster and one anesthesia team as a resource. No team delegation, medical advice, individual anesthesia credentials, external pharmacy connection, digital signatures, file uploads or real prescribing. Existing printed copies cannot be withdrawn. Obtain clinical and privacy review before considering actual use. No M6 work.

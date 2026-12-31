@@ -418,6 +418,7 @@ export async function runSeed(connectionString?: string): Promise<void> {
       );
     }
 
+    await client.query('SELECT install_demo_theatre()');
     await client.query('COMMIT');
     console.log(`Seed complete (synthetic demo, visitDay=${visitDay}).`);
   } catch (err) {
