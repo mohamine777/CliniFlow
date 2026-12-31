@@ -1,4 +1,5 @@
 'use client';
+import { Operations } from './Operations';
 
 import { useEffect, useState } from 'react';
 import { Hospital, MapPin, UsersRound, CalendarCheck } from 'lucide-react';
@@ -32,6 +33,7 @@ export function AdminClient({ locale }: { locale: Locale }) {
   const { session, loading: authLoading } = useAuth();
   const [selectedClinicId, setSelectedClinicId] = useState<string>('');
   const [overview, setOverview] = useState<ClinicOverview | null>(null);
+  const [revision, refresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,7 +46,6 @@ export function AdminClient({ locale }: { locale: Locale }) {
   useEffect(() => {
     if (!session || !selectedClinicId) return;
     let active = true;
-    setOverview(null);
     setError(null);
     apiFetch<ClinicOverview>(`/clinics/${selectedClinicId}/overview`)
       .then((data) => {
@@ -61,7 +62,7 @@ export function AdminClient({ locale }: { locale: Locale }) {
     return () => {
       active = false;
     };
-  }, [session, selectedClinicId, locale]);
+  }, [session, selectedClinicId, locale, revision]);
 
   if (authLoading) {
     return (
@@ -163,6 +164,15 @@ export function AdminClient({ locale }: { locale: Locale }) {
         </div>
       )}
 
+      {overview?.clinic.id === selectedClinicId && (
+        <Operations
+          key={selectedClinicId}
+          clinic={selectedClinicId}
+          roles={roles}
+          locale={locale}
+          refresh={() => refresh((n) => n + 1)}
+        />
+      )}
       {overview && overview.clinic.id === selectedClinicId && (
         <>
           <div className="stats">

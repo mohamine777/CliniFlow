@@ -1,4 +1,5 @@
 'use client';
+import { Activation } from './Tickets';
 
 import { Waves } from './Waves';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
@@ -149,6 +150,7 @@ export function LoginClient({ locale }: { locale: Locale }) {
             <ArrowRight size={18} className="forward" aria-hidden />
           </button>
         </form>
+        <Activation locale={locale} />
       </div>
     </div>
   );

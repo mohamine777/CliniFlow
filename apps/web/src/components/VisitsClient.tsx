@@ -1,4 +1,5 @@
 'use client';
+import { Ticket } from './Tickets';
 
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, Plus } from 'lucide-react';
@@ -231,6 +232,7 @@ export function VisitsClient({ locale }: { locale: Locale }) {
 
                 {b.status === 'confirmed' && (
                   <div className="shrink-0">
+                    <Ticket appointmentId={b.id} locale={locale} />
                     <button
                       type="button"
                       disabled={cancelingId === b.id || offline}

@@ -19,7 +19,8 @@ const TEST_APP_URL =
   process.env.TEST_DATABASE_URL ??
   'postgresql://cliniflow_app:cliniflow_local_app@127.0.0.1:5439/cliniflow_test';
 const DEMO_PW =
-  process.env.DEMO_USER_PASSWORD || `ephemeral-${randomBytes(12).toString('hex')}`;
+  process.env.DEMO_USER_PASSWORD ||
+  `ephemeral-${randomBytes(12).toString('hex')}`;
 const API_PORT = 4099;
 const API_BASE = `http://127.0.0.1:${API_PORT}/api/v1`;
 const CLOCK_ISO = '2027-01-04T09:00:00+01:00';
@@ -60,7 +61,11 @@ async function login(identifier: string): Promise<ClientSession> {
     csrfToken: string;
     user: { id: string };
   };
-  return { cookie: cookiePair, csrfToken: body.csrfToken, userId: body.user.id };
+  return {
+    cookie: cookiePair,
+    csrfToken: body.csrfToken,
+    userId: body.user.id,
+  };
 }
 
 before(async () => {
@@ -104,10 +109,18 @@ test('T01: idempotent double seed, health reports non-owner role, login/logout r
   const owner = new pg.Client({ connectionString: TEST_MIGRATION_URL });
   await owner.connect();
   try {
-    const users = await owner.query<{ cnt: number }>('SELECT COUNT(*)::int AS cnt FROM users');
-    const clinics = await owner.query<{ cnt: number }>('SELECT COUNT(*)::int AS cnt FROM clinics');
-    const slots = await owner.query<{ cnt: number }>('SELECT COUNT(*)::int AS cnt FROM slots');
-    const appts = await owner.query<{ cnt: number }>('SELECT COUNT(*)::int AS cnt FROM appointments');
+    const users = await owner.query<{ cnt: number }>(
+      'SELECT COUNT(*)::int AS cnt FROM users',
+    );
+    const clinics = await owner.query<{ cnt: number }>(
+      'SELECT COUNT(*)::int AS cnt FROM clinics',
+    );
+    const slots = await owner.query<{ cnt: number }>(
+      'SELECT COUNT(*)::int AS cnt FROM slots',
+    );
+    const appts = await owner.query<{ cnt: number }>(
+      'SELECT COUNT(*)::int AS cnt FROM appointments',
+    );
     assert.equal(users.rows[0]?.cnt, 10);
     assert.equal(clinics.rows[0]?.cnt, 2);
     assert.equal(slots.rows[0]?.cnt, 9);
@@ -195,8 +208,12 @@ test('T02: strict tenant isolation across clinics, pooled connection reuse, and 
     const c1 = await singlePool.connect();
     await c1.query('BEGIN');
     await c1.query(`SELECT set_config('app.role_context', 'staff', true)`);
-    await c1.query(`SELECT set_config('app.user_id', $1, true)`, [DEMO_IDS.users.adminB]);
-    await c1.query(`SELECT set_config('app.clinic_id', $1, true)`, [DEMO_IDS.clinics.B]);
+    await c1.query(`SELECT set_config('app.user_id', $1, true)`, [
+      DEMO_IDS.users.adminB,
+    ]);
+    await c1.query(`SELECT set_config('app.clinic_id', $1, true)`, [
+      DEMO_IDS.clinics.B,
+    ]);
     const bRows = await c1.query('SELECT id FROM patients');
     assert.equal(bRows.rowCount, 1);
     assert.equal(bRows.rows[0].id, DEMO_IDS.patients.B_privatePatient);
@@ -233,7 +250,13 @@ test('T03: directory filter shows Tissemsilt cardio 10:30 only (2,500 DZD) and h
   );
   assert.equal(dirRes.status, 200);
   const dir = (await dirRes.json()) as {
-    items: Array<{ affiliationId: string; clinicId: string; minFeeCentimes: number; availableCount: number; nextAvailableAt: string }>;
+    items: Array<{
+      affiliationId: string;
+      clinicId: string;
+      minFeeCentimes: number;
+      availableCount: number;
+      nextAvailableAt: string;
+    }>;
   };
   assert.equal(dir.items.length, 1);
   assert.equal(dir.items[0]!.clinicId, DEMO_IDS.clinics.A);
@@ -255,7 +278,9 @@ test('T03: directory filter shows Tissemsilt cardio 10:30 only (2,500 DZD) and h
 
   // Hidden Clinic B absent from both unfiltered directory AND direct public profile
   const allRes = await fetch(`${API_BASE}/directory`);
-  const allDir = (await allRes.json()) as { items: Array<{ clinicId: string }> };
+  const allDir = (await allRes.json()) as {
+    items: Array<{ clinicId: string }>;
+  };
   assert.equal(
     allDir.items.some((i) => i.clinicId === DEMO_IDS.clinics.B),
     false,
@@ -306,7 +331,11 @@ test('T04: concurrent booking for the last seat yields exactly one 201 (C-024) a
   const loserRes = r1.status === 409 ? r1 : r2;
   const winnerSession = r1.status === 201 ? p1 : p2;
 
-  const winnerBody = (await winnerRes.json()) as { id: string; ticketNumber: string; status: string };
+  const winnerBody = (await winnerRes.json()) as {
+    id: string;
+    ticketNumber: string;
+    status: string;
+  };
   assert.equal(winnerBody.status, 'confirmed');
   assert.equal(winnerBody.ticketNumber, 'C-024');
 
@@ -331,7 +360,9 @@ test('T04: concurrent booking for the last seat yields exactly one 201 (C-024) a
   const visitsRes = await fetch(`${API_BASE}/me/bookings`, {
     headers: { Cookie: winnerSession.cookie },
   });
-  const visits = (await visitsRes.json()) as { items: Array<{ id: string; ticketNumber: string }> };
+  const visits = (await visitsRes.json()) as {
+    items: Array<{ id: string; ticketNumber: string }>;
+  };
   assert.equal(visits.items.length, 1);
   assert.equal(visits.items[0]!.ticketNumber, 'C-024');
 });
@@ -355,7 +386,11 @@ test('T05: idempotent booking replay, unauthorized cancel denied, double cancel 
     body: payload,
   });
   assert.equal(first.status, 201);
-  const b1 = (await first.json()) as { id: string; ticketNumber: string; revision: number };
+  const b1 = (await first.json()) as {
+    id: string;
+    ticketNumber: string;
+    revision: number;
+  };
 
   // Replay with SAME Idempotency-Key
   const replay = await fetch(`${API_BASE}/me/bookings`, {
@@ -402,7 +437,9 @@ test('T05: idempotent booking replay, unauthorized cancel denied, double cancel 
   const slotsAfter = await fetch(
     `${API_BASE}/affiliations/${DEMO_IDS.affiliations.A_D1}/slots?date=${VISIT_DAY}`,
   );
-  const slotsData = (await slotsAfter.json()) as { slots: Array<{ slotId: string }> };
+  const slotsData = (await slotsAfter.json()) as {
+    slots: Array<{ slotId: string }>;
+  };
   assert.equal(slotsData.slots.length, 1);
   assert.equal(slotsData.slots[0]!.slotId, DEMO_IDS.slots.A_D1_1030);
 
@@ -523,18 +560,294 @@ test('Workspace agenda respects practitioner and clinic boundaries', async () =>
   for (const account of ['adminA', 'receptionA', 'doctorD1']) {
     const response = await overview(account, A);
     assert.equal(response.status, 200);
-    const data = await response.json() as { upcoming: Record<string, unknown>[] };
+    const data = (await response.json()) as {
+      upcoming: Record<string, unknown>[];
+    };
     assert.equal(data.upcoming.length, 2);
     for (const row of data.upcoming) {
-      assert.deepEqual(Object.keys(row).sort(), ['practitioner', 'room', 'start']);
+      assert.deepEqual(Object.keys(row).sort(), [
+        'practitioner',
+        'room',
+        'start',
+      ]);
       assert.equal(row.room, '04');
     }
   }
-  for (const [user, clinic] of [['doctorD2', A], ['doctorD1', B]] as const) {
+  for (const [user, clinic] of [
+    ['doctorD2', A],
+    ['doctorD1', B],
+  ] as const) {
     const response = await overview(user, clinic);
     assert.equal(response.status, 200);
-    assert.deepEqual((await response.json() as { upcoming: unknown[] }).upcoming, []);
+    assert.deepEqual(
+      ((await response.json()) as { upcoming: unknown[] }).upcoming,
+      [],
+    );
   }
   assert.equal((await overview('receptionA', B)).status, 403);
   assert.equal((await overview('patientOne', A)).status, 403);
+});
+
+const deskPath = '/clinics/' + DEMO_IDS.clinics.A;
+async function send(
+  path: string,
+  body: unknown,
+  s?: ClientSession,
+  base = API_BASE,
+) {
+  return fetch(base + path, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'Idempotency-Key': randomBytes(16).toString('hex'),
+      ...(s ? { Cookie: s.cookie, 'x-csrf-token': s.csrfToken } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+async function ok<T>(response: Promise<Response>): Promise<T> {
+  const res = await response;
+  assert.equal(
+    res.status,
+    201,
+    res.ok ? 'Unexpected status' : await res.text(),
+  );
+  return (await res.json()) as T;
+}
+async function dataFor(s: ClientSession) {
+  const response = await fetch(API_BASE + deskPath + '/operations', {
+    headers: { Cookie: s.cookie },
+  });
+  assert.equal(response.status, 200);
+  return (await response.json()) as {
+    members: { id: string; name: string }[];
+    doctors: { id: string }[];
+    slots: { id: string; service: string; channel: string }[];
+  };
+}
+test('T07: account activation, revocation, scoped suspension and doctor provisioning', async () => {
+  const admin = await login('adminA'),
+    reception = await login('receptionA');
+  const invite = deskPath + '/invitations';
+  const details = { name: 'New secretary', role: 'secretary' };
+  assert.equal((await send(invite, details, reception)).status, 403);
+  const { code } = await ok<{ code: string }>(send(invite, details, admin));
+  const credentials = { code, identifier: 'newReception', password: DEMO_PW };
+  await ok(send('/activations', credentials));
+  assert.equal((await send('/activations', credentials)).status, 404);
+  const active = await login('newReception');
+  await dataFor(active);
+  const id = (await dataFor(admin)).members.find(
+    (m) => m.name === details.name,
+  )!.id;
+  await ok(send(deskPath + '/members', { id, status: 'suspended' }, admin));
+  assert.equal(
+    (await send(deskPath + '/patients', { fullName: 'Test Person' }, active))
+      .status,
+    403,
+  );
+  const doctor = await ok<{ code: string }>(
+    send(
+      invite,
+      {
+        name: 'Test doctor',
+        role: 'doctor',
+        specialty: 'cardiology',
+        fee: 220000,
+      },
+      admin,
+    ),
+  );
+  await ok(
+    send('/activations', {
+      ...credentials,
+      code: doctor.code,
+      identifier: 'newDoctor',
+    }),
+  );
+  assert.equal((await dataFor(await login('newDoctor'))).doctors.length, 1);
+});
+test('T08: reserved seat, break, blocked edits, walk-in and later activation without duplicate records', async () => {
+  const d = await login('doctorD1'),
+    reception = await login('receptionA');
+  const shift = {
+    affiliationId: DEMO_IDS.affiliations.A_D1,
+    roomId: DEMO_IDS.rooms.A_04,
+    localDate: '2027-01-06',
+    startsAt: '2027-01-06T08:00:00+01:00',
+    endsAt: '2027-01-06T09:30:00+01:00',
+    durationMinutes: 30,
+    breaks: [
+      {
+        startsAt: '2027-01-06T08:30:00+01:00',
+        endsAt: '2027-01-06T09:00:00+01:00',
+      },
+    ],
+    cap: 2,
+    reservedCount: 1,
+  };
+  assert.equal(
+    (await send(deskPath + '/shifts', shift, await login('doctorD2'))).status,
+    404,
+  );
+  const batch = await ok<{ series: { id: string }[] }>(
+    send(deskPath + '/shifts', { ...shift, weeks: 2 }, d),
+  );
+  assert.equal(batch.series.length, 2);
+  await ok(send(deskPath + '/shifts/close', { id: batch.series[1]!.id }, d));
+  const created = await ok<{ id: string; slotIds: string[] }>(
+    send(deskPath + '/shifts', { ...shift, replaceId: batch.series[0]!.id }, d),
+  );
+  assert.equal(created.slotIds.length, 2);
+  assert.equal((await send(deskPath + '/shifts', shift, d)).status, 409);
+  const slot = (await dataFor(reception)).slots.find(
+    (x) => x.id === created.slotIds[1],
+  )!;
+  assert.equal(slot.channel, 'reserved_walk_in');
+  const book = { serviceId: slot.service, slotId: slot.id };
+  assert.equal(
+    (await send('/me/bookings', book, await login('patientOne'))).status,
+    404,
+  );
+  const person = { fullName: 'Sample visitor', phone: '00000000' };
+  const p = await ok<{ id: string }>(
+    send(deskPath + '/patients', person, reception),
+  );
+  const other = await ok<{ id: string }>(
+    send(deskPath + '/patients', person, reception),
+  );
+  assert.notEqual(p.id, other.id);
+  const visit = await ok<{ id: string }>(
+    send(
+      deskPath + '/bookings',
+      { ...book, patientId: p.id, source: 'walk_in' },
+      reception,
+    ),
+  );
+  assert.equal(
+    (await send(deskPath + '/shifts/close', { id: created.id }, d)).status,
+    409,
+  );
+  const issue = () =>
+    ok<{ code: string; id: string }>(
+      send(
+        deskPath + '/invitations',
+        { role: 'patient', patientId: p.id, verified: true },
+        reception,
+      ),
+    );
+  const expired = await issue();
+  const owner = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+  await owner.connect();
+  try {
+    await owner.query(
+      "UPDATE activation_invites SET expires_at=now()-interval '1 minute' WHERE id=$1",
+      [expired.id],
+    );
+  } finally {
+    await owner.end();
+  }
+  const activate = (code: string) =>
+    send('/activations', {
+      code,
+      identifier: 'visitorDemo',
+      password: DEMO_PW,
+    });
+  assert.equal((await activate(expired.code)).status, 404);
+  await ok(activate((await issue()).code));
+  const visitor = await login('visitorDemo');
+  await ok(send('/tickets', { appointmentId: visit.id }, visitor));
+});
+test('T09: rotate QR and atomically admit only once at the right clinic, five minutes late', async () => {
+  const patient = await login('patientOne'),
+    staff = await login('receptionA');
+  const visit = await ok<{ id: string }>(
+    send(
+      '/me/bookings',
+      {
+        slotId: DEMO_IDS.slots.A_D1_1030,
+        serviceId: DEMO_IDS.services.A_cardio,
+      },
+      patient,
+    ),
+  );
+  const issue = () =>
+    ok<{ token: string; number: string }>(
+      send('/tickets', { appointmentId: visit.id }, patient),
+    );
+  const first = await issue(),
+    pass = await issue();
+  assert.equal(pass.number, 'C-024');
+  assert.equal(
+    (
+      await send(
+        '/tickets',
+        { appointmentId: visit.id },
+        await login('patientTwo'),
+      )
+    ).status,
+    404,
+  );
+  const check = deskPath + '/check-ins';
+  assert.equal((await send(check, { token: first.token }, staff)).status, 404);
+  assert.equal(
+    (
+      await send(
+        '/clinics/' + DEMO_IDS.clinics.B + '/check-ins',
+        { token: pass.token },
+        await login('adminB'),
+      )
+    ).status,
+    404,
+  );
+  assert.equal((await send(check, { token: pass.token }, staff)).status, 409);
+  const base = 'http://127.0.0.1:4101/api/v1';
+  const later = spawn(
+    process.execPath,
+    [path.join(repoRoot, 'apps/api/dist/main.js')],
+    {
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        DATABASE_URL: TEST_APP_URL,
+        API_PORT: '4101',
+        TEST_CLOCK_ISO: '2027-01-05T10:35:00+01:00',
+        CSRF_SECRET: 'test-csrf-secret-value',
+      },
+      stdio: 'ignore',
+    },
+  );
+  try {
+    for (let i = 0; i < 40; i++) {
+      if (
+        await fetch(base + '/health')
+          .then((r) => r.ok)
+          .catch(() => false)
+      )
+        break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    const l = await send(
+      '/sessions',
+      { identifier: 'receptionA', password: DEMO_PW },
+      undefined,
+      base,
+    );
+    const next = {
+      ...staff,
+      cookie: l.headers.get('set-cookie')!.split(';')[0]!,
+      csrfToken: ((await l.json()) as ClientSession).csrfToken,
+    };
+    const results = await Promise.all(
+      [1, 2].map(() => send(check, { token: pass.token }, next, base)),
+    );
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+    assert.deepEqual(await results.find((r) => r.ok)!.json(), {
+      number: 'C-024',
+      lateMinutes: 5,
+      status: 'waiting',
+    });
+  } finally {
+    later.kill('SIGTERM');
+  }
 });

@@ -1,8 +1,8 @@
 # CliniFlow • Implementation Progress
 
 ## Status
-- **Completed:** M0 (Local foundation) and M1 (Marketplace)
-- **Next milestone:** M2 (Staff operations) — stopped before M2 as instructed.
+- **Completed:** M0 (Local foundation) M1 (Marketplace) and M2 (Staff operations)
+- **Next milestone:** M3 (Live clinic), pending review.
 - **Data boundary:** Synthetic demo fixtures only (`demo.json`). No real patient data, no external paid APIs, no deployment.
 
 ## Tested Environment & Dependency Versions
@@ -82,3 +82,13 @@
 - Clinic overview includes up to eight upcoming confirmed appointments. The doctor-only role sees their own agenda. Administrators and reception see the active clinic agenda. Aggregate counts remain clinic-wide. The new response includes start time, practitioner and room only. No change to schema or RLS. No patient check-in, payments, or staff editing added.
 - Verification: npm run lint, npm run typecheck, npm test (6), npm run test:e2e (7) with isolated PostgreSQL and synthetic fixtures. Browser flow in Chromium at 360 and 1280 pixels for Arabic, French and English: login, filter, select time, confirm, view, cancel and sign out. Checked receptionA, adminA and doctorD1, including clinic switching. No physical devices tested.
 - Run locally per RUN.md after npm ci. Restart both web and API together. No new environment keys or migration needed. M2 remains separate.
+
+
+## M2 — clinic operations on the blue branch
+
+- Stop the two Node servers and keep local PostgreSQL running. From the repository root run `npm.cmd ci`, `npm.cmd run build`, `npm.cmd run db:migrate`, then `npm.cmd run dev`. Migration 0005 adds invitations, pass digests, arrivals and closed shifts. Keep the existing .env and data. No reseed required.
+- Use /ar/admin, /fr/admin or /en/admin. adminA can invite doctors or secretaries, revoke invitations and suspend or restore membership. Hand off the private 24-hour activation code directly. New users choose their own identifier and password under the login form. No mail service.
+- doctorD2 can schedule a future session for 1–12 weeks, set appointment length, a break, capacity and a walk-in quota. Change or close an individual unbooked occurrence. The editor uses Algeria time and supports one break per occurrence.
+- receptionA can search, register without login, book, print or enable later activation after verification. Generate QR explicitly from a confirmed booking. Reissuing invalidates the earlier code. The reception photo picker decodes locally, with a verified manual alternative. Use the clinic day shown by the fixture clock. Only the arrival state is implemented. Live queue controls and TV belong to M3.
+- Tested with Node 24.24.0, npm 11.21.3, isolated PostgreSQL 19, qrcode.react 4.2.0 and jsqr 1.4.0. npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (10) passed. T07–09 include suspension, expiry, schedule repetition/replacement, reserved slots and concurrent redemption.
+- Chromium production build with synthetic accounts: Arabic doctor schedule at 360px, French walk-in booking and image-based QR admission, English admin invitation and activation, then Arabic secretary sign-in. No physical camera or paper printer tested. Pilot only. Review before M3.

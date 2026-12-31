@@ -1,3 +1,4 @@
+import {OperationsController,ActivationController,TicketsController} from './clinics/operations.controller.js';
 import { Module } from '@nestjs/common';
 import { DbService } from './db/db.service.js';
 import { AuthService, SessionGuard } from './auth/auth.service.js';
@@ -12,6 +13,7 @@ import { ClinicsController } from './clinics/clinics.controller.js';
 
 @Module({
   controllers: [
+    OperationsController, ActivationController,TicketsController,
     HealthController,
     AuthController,
     DirectoryController,

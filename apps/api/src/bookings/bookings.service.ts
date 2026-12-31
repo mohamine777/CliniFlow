@@ -27,6 +27,7 @@ export class BookingsService {
     session: AuthSession,
     input: CreateBookingInput,
     idemKey: string,
+    desk?: { clinicId: string; patientId: string; source: 'phone' | 'walk_in' },
   ): Promise<{ status: number; body: BookingResponse }> {
     if (!idemKey || idemKey.trim().length < 4 || idemKey.length > 128) {
       throw new ApiException(
@@ -35,12 +36,32 @@ export class BookingsService {
         'Idempotency-Key header is required',
       );
     }
-    const payloadDigest = this.auth.digestPayload(input);
+    if (
+      desk &&
+      !session.memberships.some(
+        (m) =>
+          m.clinicId === desk.clinicId &&
+          m.roles.some(
+            (role) => role === 'secretary' || role === 'clinic_admin',
+          ),
+      )
+    )
+      throw new ApiException(403, ERROR_CODES.FORBIDDEN);
+    const routeKey = desk
+      ? 'POST /clinics/' + desk.clinicId + '/bookings'
+      : CREATE_ROUTE_KEY;
+    const payloadDigest = this.auth.digestPayload(
+      desk ? { ...input, ...desk } : input,
+    );
     const now = this.db.clock.now();
 
     // Step 1: check existing idempotency replay and resolve clinicId from offered slot
     const pre = await this.db.withTx(
-      { roleContext: 'public', userId: session.userId },
+      {
+        roleContext: desk ? 'staff' : 'public',
+        clinicId: desk?.clinicId,
+        userId: session.userId,
+      },
       async (client) => {
         const existingKey = await client.query<{
           payload_digest: string;
@@ -50,7 +71,7 @@ export class BookingsService {
           `SELECT payload_digest, response_status, response_body
            FROM request_keys
            WHERE actor_user_id = $1 AND route = $2 AND idem_key = $3`,
-          [session.userId, CREATE_ROUTE_KEY, idemKey],
+          [session.userId, routeKey, idemKey],
         );
         if (existingKey.rows[0]) {
           const row = existingKey.rows[0];
@@ -61,7 +82,9 @@ export class BookingsService {
               'Idempotency-Key reused with different payload',
             );
           }
-          return { replay: { status: row.response_status, body: row.response_body } };
+          return {
+            replay: { status: row.response_status, body: row.response_body },
+          };
         }
 
         const slotMeta = await client.query<{
@@ -76,11 +99,11 @@ export class BookingsService {
            JOIN affiliations a ON a.id = sh.affiliation_id AND a.clinic_id = s.clinic_id
            JOIN clinics c ON c.id = s.clinic_id
            WHERE s.id = $1
-             AND s.channel = 'public'
+             AND (s.channel='public' OR $2::boolean)
              AND s.blocked = false
              AND a.published = true
              AND c.publication_status = 'published'`,
-          [input.slotId],
+          [input.slotId, desk?.source === 'walk_in'],
         );
 
         return { replay: null, meta: slotMeta.rows[0] ?? null };
@@ -88,7 +111,7 @@ export class BookingsService {
     );
 
     if (pre.replay) return pre.replay;
-    if (!pre.meta) {
+    if (!pre.meta || (desk && desk.clinicId !== pre.meta.clinic_id)) {
       throw new ApiException(
         HttpStatus.NOT_FOUND,
         ERROR_CODES.NOT_FOUND,
@@ -101,7 +124,11 @@ export class BookingsService {
     // Step 2: transactional lock, validation, allocation, audit, outbox, replay key
     try {
       return await this.db.withTx(
-        { roleContext: 'booking', userId: session.userId, clinicId },
+        {
+          roleContext: desk ? 'staff' : 'booking',
+          userId: session.userId,
+          clinicId,
+        },
         async (client) => {
           // Re-check idempotency inside transaction for concurrent retries
           const keyRow = await client.query<{
@@ -112,7 +139,7 @@ export class BookingsService {
             `SELECT payload_digest, response_status, response_body
              FROM request_keys
              WHERE actor_user_id = $1 AND route = $2 AND idem_key = $3`,
-            [session.userId, CREATE_ROUTE_KEY, idemKey],
+            [session.userId, routeKey, idemKey],
           );
           if (keyRow.rows[0]) {
             if (keyRow.rows[0].payload_digest !== payloadDigest) {
@@ -166,7 +193,7 @@ export class BookingsService {
           if (
             !slot ||
             slot.blocked ||
-            slot.channel !== 'public' ||
+            (slot.channel !== 'public' && desk?.source !== 'walk_in') ||
             new Date(slot.starts_at).getTime() <= now.getTime()
           ) {
             const alts = await this.findAlternatives(
@@ -203,7 +230,7 @@ export class BookingsService {
              JOIN clinics c ON c.id = sv.clinic_id
              JOIN practitioners p ON p.id = a.practitioner_id
              JOIN rooms r ON r.id = $4 AND r.clinic_id = sv.clinic_id
-             WHERE sv.id = $1 AND sv.clinic_id = $2 AND sv.affiliation_id = $3 AND sv.published = true`,
+             WHERE sv.id = $1 AND sv.clinic_id = $2 AND sv.affiliation_id = $3 AND sv.published = true AND a.published AND c.publication_status='published'`,
             [input.serviceId, clinicId, shift.affiliation_id, shift.room_id],
           );
           const svc = svcRes.rows[0];
@@ -251,29 +278,38 @@ export class BookingsService {
 
           // Find or create verified self patient record for this clinic
           let patientId: string;
-          const linkRes = await client.query<{ patient_id: string }>(
-            `SELECT patient_id FROM patient_links
+          if (desk) {
+            const person = await client.query(
+              'SELECT id FROM patients WHERE clinic_id=$1 AND id=$2',
+              [clinicId, desk.patientId],
+            );
+            if (!person.rowCount)
+              throw new ApiException(404, ERROR_CODES.NOT_FOUND);
+            patientId = desk.patientId;
+          } else {
+            const linkRes = await client.query<{ patient_id: string }>(
+              `SELECT patient_id FROM patient_links
              WHERE clinic_id = $1 AND user_id = $2 AND scope = 'self' AND revoked_at IS NULL
              LIMIT 1`,
-            [clinicId, session.userId],
-          );
-          if (linkRes.rows[0]) {
-            patientId = linkRes.rows[0].patient_id;
-          } else {
-            patientId = crypto.randomUUID();
-            const localNo = `WEB-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-            await client.query(
-              `INSERT INTO patients (id, clinic_id, local_number, full_name)
+              [clinicId, session.userId],
+            );
+            if (linkRes.rows[0]) {
+              patientId = linkRes.rows[0].patient_id;
+            } else {
+              patientId = crypto.randomUUID();
+              const localNo = `WEB-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+              await client.query(
+                `INSERT INTO patients (id, clinic_id, local_number, full_name)
                VALUES ($1, $2, $3, $4)`,
-              [patientId, clinicId, localNo, session.displayName],
-            );
-            await client.query(
-              `INSERT INTO patient_links (id, clinic_id, patient_id, user_id, scope)
+                [patientId, clinicId, localNo, session.displayName],
+              );
+              await client.query(
+                `INSERT INTO patient_links (id, clinic_id, patient_id, user_id, scope)
                VALUES ($1, $2, $3, $4, 'self')`,
-              [crypto.randomUUID(), clinicId, patientId, session.userId],
-            );
+                [crypto.randomUUID(), clinicId, patientId, session.userId],
+              );
+            }
           }
-
           // Disallow duplicate non-released patient/shift booking
           const dupRes = await client.query(
             `SELECT 1 FROM appointments
@@ -351,7 +387,7 @@ export class BookingsService {
                revision, fee_centimes_snapshot, ticket_number
              ) VALUES (
                $1, $2, $3, $4, $5, $6,
-               'online', 'confirmed', $7, $8::timestamptz, $9::timestamptz,
+               $12, 'confirmed', $7, $8::timestamptz, $9::timestamptz,
                1, $10, $11
              )`,
             [
@@ -366,6 +402,7 @@ export class BookingsService {
               endIso,
               svc.price_centimes,
               ticketNumber,
+              desk?.source ?? 'online',
             ],
           );
 
@@ -436,7 +473,7 @@ export class BookingsService {
             [
               crypto.randomUUID(),
               session.userId,
-              CREATE_ROUTE_KEY,
+              routeKey,
               idemKey,
               payloadDigest,
               JSON.stringify(body),

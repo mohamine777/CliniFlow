@@ -1,0 +1,150 @@
+.ops {
+  background: white;
+  color: #173252;
+  border: 1px solid #d6e3f5;
+  border-radius: 20px;
+  margin: 18px 0;
+  padding: clamp(12px, 2vw, 24px);
+  min-width: 0;
+  font-size: 14px;
+  box-shadow: 0 5px 24px #17478708;
+}
+.ops fieldset,
+.ops details,
+.ops article,
+.ops aside,
+.ops p {
+  min-width: 0;
+  margin-top: 16px;
+}
+.ops summary,
+.ops button {
+  cursor: pointer;
+  font-weight: 700;
+}
+.ops summary {
+  color: #155bd4;
+}
+.ops button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.ops form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  align-items: end;
+  gap: 14px;
+  padding: 16px 0;
+}
+details.ops form {
+  grid-template-columns: 1fr;
+}
+.ops label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+  font-weight: 600;
+}
+.ops input,
+.ops select {
+  width: 100%;
+  min-width: 0;
+  background: white;
+  border: 1px solid #c7d8ec;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 8px;
+  color: #103468;
+  font-weight: 500;
+}
+.ops :focus-visible {
+  outline: 3px solid #4285ef;
+  outline-offset: 2px;
+}
+.switches,
+.oprow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.switches button {
+  flex: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  border-radius: 12px;
+  background: #edf5ff;
+  color: #154eab;
+  padding: 13px;
+}
+.switches [aria-pressed='true'],
+.switches button:hover {
+  background: #115bde;
+  color: white;
+}
+.oprow {
+  padding: 14px 0;
+  border-top: 1px solid #e6eef8;
+  overflow-wrap: anywhere;
+}
+.oprow > :first-child {
+  margin-inline-end: auto;
+}
+.ops aside,
+.ops [role='status'],
+.ops [role='alert'] {
+  padding: 12px;
+  border-radius: 10px;
+  color: #08654c;
+  background: #edfbf6;
+}
+.ops [role='alert'] {
+  background: #fff2f1;
+  color: #952720;
+}
+.pass {
+  margin: auto;
+  border-radius: 22px;
+  background: white;
+  color: #113258;
+  text-align: center;
+  padding: 25px;
+  max-width: min(94vw, 410px);
+}
+.pass::backdrop {
+  background: #071f48a6;
+}
+.pass svg {
+  margin: auto;
+}
+.pass h2 {
+  font-size: 32px;
+  font-weight: 800;
+  color: #165cd9;
+}
+.pass button {
+  margin: 14px 3px 0;
+}
+@media print {
+  body:has(dialog.pass[open]) * {
+    visibility: hidden;
+  }
+  body dialog.pass[open],
+  body dialog.pass[open] * {
+    visibility: visible;
+  }
+  dialog.pass[open] {
+    position: fixed;
+    inset: 0 auto auto 0;
+    margin: 0;
+  }
+  dialog.pass::backdrop {
+    background: white;
+  }
+  .pass button {
+    display: none !important;
+  }
+}

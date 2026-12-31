@@ -56,11 +56,13 @@ export const createShiftSchema = z
   .object({
     affiliationId: uuidSchema,
     roomId: uuidSchema,
-    localDate: z.string().regex(isoDateRegex),
+    localDate: z.string().date(),
     startsAt: z.string().datetime({ offset: true }),
     endsAt: z.string().datetime({ offset: true }),
     durationMinutes: z.number().int().min(5).max(180),
     cap: z.number().int().min(1).max(200),
+    weeks: z.number().int().min(1).max(12).default(1),
+    replaceId: uuidSchema.optional(),
     reservedCount: z.number().int().min(0).max(100).default(0),
     breaks: z
       .array(

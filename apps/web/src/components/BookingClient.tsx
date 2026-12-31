@@ -1,4 +1,5 @@
 'use client';
+import { Ticket } from './Tickets';
 
 import { useRef, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CalendarDays, Clock3, Sun, Sunset } from 'lucide-react';
@@ -200,6 +201,7 @@ export function BookingClient({
           <div className="text-4xl font-extrabold text-[var(--cf-action)] tracking-wide">
             <bdi>{confirmed.ticketNumber}</bdi>
           </div>
+          <Ticket appointmentId={confirmed.id} locale={locale} />
           <div className="text-sm font-semibold">
             <bdi>{confirmed.clinicName}</bdi> ·{' '}
             <bdi>{confirmed.doctorName}</bdi>

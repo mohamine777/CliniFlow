@@ -262,9 +262,9 @@ export class DirectoryService {
       const datesRes = await client.query<{ local_date: string }>(
         `SELECT DISTINCT sh.local_date::text AS local_date
          FROM shifts sh
-         WHERE sh.clinic_id = $1 AND sh.affiliation_id = $2
+         WHERE sh.clinic_id = $1 AND sh.affiliation_id = $2 AND NOT sh.closed AND sh.ends_at>$3
          ORDER BY local_date ASC`,
-        [aff.clinic_id, aff.affiliation_id],
+        [aff.clinic_id, aff.affiliation_id,nowIso],
       );
 
       const params: unknown[] = [aff.clinic_id, aff.affiliation_id, nowIso];
