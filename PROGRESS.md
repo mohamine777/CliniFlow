@@ -131,3 +131,9 @@ Added patient signup, role routing, clinic doctor provisioning, activation rotat
 Shared list of 69 wilayas (JORADP 40, 3 June 2026) with Arabic and Latin names, numeric lookup, a searchable responsive directory dialog and validated clinic application selection. Existing clinic data left unchanged. No migration or seed required for this change. A wilaya may have no published results.
 
 Lint, typecheck, production build, 7 unit tests and 18 PostgreSQL tests passed. Chromium checked AR 360px, FR 1280px and EN 390px, all 69 choices, keyboard selection, numeric and bilingual lookup, and selection of 69. Synthetic Tissemsilt queries returned two results in each spelling.
+
+## M7 • 2026-12-31
+
+Preserved the existing interface. Updated the existing offline message in AR/FR/EN, blocked offline writes through apiFetch, rechecked the session after reconnect and added privacy headers. No new routes, schema changes, dependencies or seed changes.
+
+Local synthetic verification passed with npm run lint, npm run typecheck, npm test (7), npm run build and npm run test:e2e (19). Tested the final web build again with npm run build -w @cliniflow/web. Headless Chromium on port 3010 through API 4010, PostgreSQL 5739. Open /ar/login, /fr/login or /en/login, disconnect, submit synthetic input, reconnect. Each banner appeared and cleared after session verification with zero POST requests queued or sent. Separate API test discarded a successful booking response then replayed the key and checked a single database row. Run node infra/rehearse-restore.mjs for the cold restore exercise. RELEASE.md records evidence, remaining gates and rollback. Standard local startup still uses RUN.md. No real patient data or deployment.

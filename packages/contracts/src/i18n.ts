@@ -108,7 +108,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     book: 'احجز موعدًا',
     taken: 'حُجز هذا الموعد للتو. اختر وقتًا آخر.',
     call: 'التذكرة {number}، الغرفة {room}',
-    offline: 'انقطع الاتصال. آخر تحديث {time}',
+    offline: 'انقطع الاتصال. بعد عودته، تحقّق من حالة العملية قبل تكرارها.',
     directoryTitle: 'اعثر على أقرب موعد مناسب',
     directorySubtitle:
       'قارن بين العيادات المنشورة حسب الولاية والتخصص والتاريخ والرسوم.',
@@ -206,7 +206,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     book: 'Prendre rendez-vous',
     taken: 'Ce créneau vient d’être réservé. Choisissez un autre horaire.',
     call: 'Ticket {number}, salle {room}',
-    offline: 'Hors ligne. Dernière mise à jour à {time}',
+    offline: 'Hors ligne. Vérifiez le résultat après reconnexion avant de réessayer.',
     directoryTitle: 'Trouvez le prochain créneau adapté',
     directorySubtitle:
       'Comparez les cliniques publiées par wilaya, spécialité, date et tarif.',
@@ -309,7 +309,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     book: 'Book a visit',
     taken: 'This slot was just taken. Choose another time.',
     call: 'Ticket {number}, room {room}',
-    offline: 'Offline. Last updated at {time}',
+    offline: 'Offline. Check the outcome after reconnecting before retrying.',
     directoryTitle: 'Find the next suitable appointment',
     directorySubtitle:
       'Compare published clinics by wilaya, specialty, date and fee.',

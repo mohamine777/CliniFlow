@@ -1463,3 +1463,55 @@ test('Self signup, clinic doctor lifecycle and invite rotation', async () => {
     ).ok,
   );
 });
+
+test('M7: lost acknowledgement, manual retry, private responses and redacted correlation IDs', async () => {
+  const patient = await login('patientOne');
+  const marker = 'synthetic-client-marker';
+  const request = {
+    method: 'POST',
+    headers: {
+      Cookie: patient.cookie,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': patient.csrfToken,
+      'Idempotency-Key': randomBytes(20).toString('hex'),
+      'X-Request-Id': marker,
+    },
+    body: JSON.stringify({
+      slotId: DEMO_IDS.slots.A_D1_1030,
+      serviceId: DEMO_IDS.services.A_cardio,
+    }),
+  };
+  const endpoint = API_BASE + '/me/bookings';
+  const lost = await fetch(endpoint, request);
+  assert.equal(lost.status, 201);
+  await lost.body?.cancel();
+  const retry = await fetch(endpoint, request);
+  assert.equal(retry.status, 201);
+  assert.equal((await retry.json()).ticketNumber, 'C-024');
+  const db = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+  await db.connect();
+  try {
+    assert.equal(
+      (
+        await db.query(
+          'SELECT count(*)::int AS n FROM appointments WHERE slot_id=$1',
+          [DEMO_IDS.slots.A_D1_1030],
+        )
+      ).rows[0].n,
+      1,
+    );
+  } finally {
+    await db.end();
+  }
+  const denied = await fetch(API_BASE + '/sessions/current', {
+    headers: { 'X-Request-Id': marker },
+  });
+  assert.equal(denied.status, 401);
+  for (const response of [lost, retry, denied]) {
+    assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(response.headers.get('x-request-id') ?? '', /^[0-9a-f-]{36}$/);
+  }
+  assert.ok(!(await denied.text()).includes(marker));
+});

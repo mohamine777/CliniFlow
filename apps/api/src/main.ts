@@ -21,11 +21,11 @@ async function bootstrap(): Promise<void> {
 
   app.use(cookieParser());
   app.use((req: Request & { requestId?: string }, res: Response, next: NextFunction) => {
-    const incoming = req.headers['x-request-id'];
-    const reqId =
-      typeof incoming === 'string' && incoming.length <= 64
-        ? incoming
-        : randomUUID();
+    // Never label logs or responses with caller-controlled data.
+    const reqId = randomUUID();
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     req.requestId = reqId;
     res.setHeader('x-request-id', reqId);
     next();
@@ -43,7 +43,7 @@ async function bootstrap(): Promise<void> {
   console.log(`CliniFlow API listening on http://127.0.0.1:${env.API_PORT}`);
 }
 
-bootstrap().catch((err: unknown) => {
-  console.error('Failed to start CliniFlow API:', err);
+bootstrap().catch(() => {
+  console.error('Failed to start CliniFlow API');
   process.exit(1);
 });

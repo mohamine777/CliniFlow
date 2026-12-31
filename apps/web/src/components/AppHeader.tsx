@@ -30,12 +30,6 @@ export function AppHeader({ locale }: { locale: Locale }) {
     router.push(`/${segments.join('/')}${qs ? `?${qs}` : ''}`);
   }
 
-  const nowTime = new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date());
-
   return (
     <>
       <a
@@ -49,7 +43,7 @@ export function AppHeader({ locale }: { locale: Locale }) {
           role="alert"
           className="bg-[#fbecef] text-[#a12631] border-b border-[#a12631]/20 px-4 py-2 text-center text-sm font-semibold"
         >
-          {t(locale, 'offline', { time: nowTime })}
+          {t(locale, 'offline')}
         </div>
       )}
       <header
@@ -137,6 +131,7 @@ export function AppHeader({ locale }: { locale: Locale }) {
                 type="button"
                 className="cf-btn-secondary"
                 title={session.user.identifier}
+                disabled={offline}
                 onClick={() => void logout()}
               >
                 <LogOut size={16} aria-hidden />

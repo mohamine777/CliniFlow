@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
 } from 'react';
 import { apiFetch, ApiClientError, type SessionInfo } from '@/lib/api';
 
@@ -28,24 +29,36 @@ const AuthContext = createContext<AuthContextValue>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<SessionInfo | null>(null);
+  const [session, storeSession] = useState<SessionInfo | null>(null);
+  const epoch = useRef(0);
+  const setSession = useCallback((next: SessionInfo | null) => {
+    epoch.current++;
+    storeSession(next);
+    setLoading(false);
+    if (next) setOffline(false);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
 
   const refresh = useCallback(async () => {
+    const attempt = ++epoch.current;
     try {
-      const data = await apiFetch<SessionInfo>('/sessions/current');
-      setSession(data);
+      const data = await apiFetch<SessionInfo>('/sessions/current', {
+        signal: AbortSignal.timeout(8000),
+      });
+      if (attempt !== epoch.current) return;
+      storeSession(data);
       setOffline(false);
     } catch (err) {
+      if (attempt !== epoch.current) return;
       if (err instanceof ApiClientError && err.status === 401) {
-        setSession(null);
+        storeSession(null);
         setOffline(false);
       } else {
         setOffline(true);
       }
     } finally {
-      setLoading(false);
+      if (attempt === epoch.current) setLoading(false);
     }
   }, []);
 
@@ -54,9 +67,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   useEffect(() => {
-    const onOffline = () => setOffline(true);
+    const onOffline = () => {
+      epoch.current++;
+      setLoading(false);
+      setOffline(true);
+    };
     const onOnline = () => {
-      setOffline(false);
       void refresh();
     };
     window.addEventListener('offline', onOffline);
@@ -67,6 +83,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (!offline) return;
+    const timer = setInterval(() => {
+      if (navigator.onLine) void refresh();
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [offline, refresh]);
+
   const logout = useCallback(async () => {
     if (!session) return;
     try {
@@ -74,10 +98,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: 'DELETE',
         csrfToken: session.csrfToken,
       });
-    } finally {
       setSession(null);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) setSession(null);
+      else setOffline(true);
     }
-  }, [session]);
+  }, [session, setSession]);
 
   return (
     <AuthContext.Provider
