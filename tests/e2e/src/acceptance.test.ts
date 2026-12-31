@@ -1375,3 +1375,91 @@ test('M6: operator review provisions a single clinic, rejects duplicate decision
     403,
   );
 });
+test('Self signup, clinic doctor lifecycle and invite rotation', async () => {
+  const patient = {
+    name: 'Test Patient',
+    identifier: 'selftest',
+    password: randomBytes(16).toString('hex'),
+    locale: 'ar',
+  };
+  await ok(send('/signup', patient));
+  assert.equal((await send('/signup', patient)).status, 409);
+  assert.ok(
+    !(
+      await send('/signup', {
+        ...patient,
+        identifier: 'fakeAdmin',
+        role: 'clinic_admin',
+      })
+    ).ok,
+  );
+  const session = await ok<{ memberships: unknown[]; isOperator: boolean }>(
+    send('/sessions', {
+      identifier: patient.identifier,
+      password: patient.password,
+    }),
+  );
+  assert.deepEqual(session.memberships, []);
+  assert.equal(session.isOperator, false);
+  const admin = await login('adminA'),
+    path = deskPath + '/doctors',
+    profile = { name: 'Doctor New', specialty: 'cardiology', fee: 200000 },
+    identifier = 'newClinicDoctor';
+  assert.equal(
+    (await send(path, { ...profile, identifier }, await login('receptionA')))
+      .status,
+    403,
+  );
+  const created = await ok<{ code: string; id: string }>(
+    send(path, { ...profile, identifier }, admin),
+  );
+  const route = path + '/' + created.id;
+  const { code } = await ok<{ code: string }>(
+    send(route, { action: 'reissue' }, admin),
+  );
+  const activate = (code: string, user = identifier) =>
+    send('/activations', { identifier: user, password: DEMO_PW, code });
+  assert.equal((await activate(created.code)).status, 404);
+  assert.equal((await activate(code, 'wrongUser')).status, 404);
+  await ok(activate(code));
+  const doctor = await login(identifier);
+  const list = async () =>
+    (
+      await readMarket<{
+        members: { id: string; service: string; fee: number; name: string }[];
+      }>(deskPath + '/operations', admin)
+    ).members.find((m) => m.id === created.id);
+  await ok(
+    send(
+      route,
+      {
+        ...profile,
+        action: 'edit',
+        serviceId: (await list())!.service,
+        name: 'New Alias',
+        fee: 123400,
+      },
+      admin,
+    ),
+  );
+  assert.equal((await list())?.fee, 123400);
+  assert.equal((await list())?.name, 'New Alias');
+  await ok(send(route, { action: 'remove' }, admin));
+  assert.equal(await list(), undefined);
+  assert.ok(
+    !(
+      await send(
+        deskPath + '/members',
+        { id: created.id, status: 'active' },
+        admin,
+      )
+    ).ok,
+  );
+  assert.ok(
+    !(
+      await fetch(API_BASE + deskPath + '/operations', {
+        headers: { Cookie: doctor.cookie },
+      })
+    ).ok,
+  );
+});

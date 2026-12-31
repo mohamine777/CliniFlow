@@ -167,7 +167,7 @@ export function Activation({ locale }: { locale: Locale }) {
             name="identifier"
             dir="ltr"
             required
-            pattern="[a-zA-Z0-9._\\-]{3,60}"
+            pattern={String.raw`[a-zA-Z0-9._\-]{3,60}`}
             autoComplete="username"
           />
         </label>

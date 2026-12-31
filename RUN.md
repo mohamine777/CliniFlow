@@ -181,3 +181,11 @@ No reseed required. Use separate browser profiles for simultaneous sessions.
 3. Have patientOne book 14:00. As patientTwo, open /ar/visits, search full slots and join the waitlist for 14:00. In patientOne's /en/visits choose Reschedule and confirm 16:00. patientTwo can now accept the 14:00 offer. Polling runs every 15 seconds or refresh manually. On a frozen fixture clock, time does not pass. Advance TEST_CLOCK_ISO and restart development servers to simulate expiry, or leave to pass the seat immediately.
 4. Enable reminders under Waitlist & reminders. Upcoming visits within 24 hours appear while My visits is open. No email, SMS or push delivery. Under Family, enter the other account's exact identifier, confirm consent and have that account accept. Either party can remove access. Only future confirmed times and clinic names are shared.
 5. In /fr/admin adminA can compare 7, 30 and 90 days of aggregate appointment activity. Periods end today in Algeria. Moved bookings are excluded. Cancelled visits are included in totals and separately counted.
+
+## Account access after M6
+
+Stop the web and API processes. Keep PostgreSQL running. With an existing seeded local database and your original .env, run npm.cmd ci, npm.cmd run build, npm.cmd run db:migrate and npm.cmd run dev in order. No reseed required.
+
+- /ar/signup creates a patient with a unique username (3–60 Latin letters, digits, dot, underscore or hyphen) and password (12–128 characters). Existing patient files require a clinic invitation to claim. Do not sign up again to claim one.
+- /ar/login accepts patientOne or adminA with the local DEMO_USER_PASSWORD from .env. Never share this value. Patients land on visits and staff on admin unless continuing a local link. Substitute fr or en for ar.
+- Admin → Doctors & staff → Doctor. Enter the name, username, specialty and fee in DZD. Give the username and private activation code to the doctor in person. On the login page open Activate invitation, set a password and sign in. New codes replace previous codes. Use Suspend for temporary restrictions.

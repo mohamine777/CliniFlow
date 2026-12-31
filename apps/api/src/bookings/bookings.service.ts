@@ -290,7 +290,7 @@ export class BookingsService {
             room_code: string;
           }>(
             `SELECT sv.id, sv.name_en, sv.price_centimes,
-                    c.name AS clinic_name, p.display_name AS doctor_name,
+                    c.name AS clinic_name, coalesce(a.public_name,p.display_name) AS doctor_name,
                     p.id AS practitioner_id, a.ticket_prefix, r.code AS room_code
              FROM services sv
              JOIN affiliations a ON a.id = sv.affiliation_id AND a.clinic_id = sv.clinic_id
@@ -605,7 +605,7 @@ export class BookingsService {
         }>(
           `SELECT
              ap.id, ap.status, ap.starts_at, ap.ends_at, sh.time_zone,
-             c.name AS clinic_name, p.display_name AS doctor_name,
+             c.name AS clinic_name, coalesce(a.public_name,p.display_name) AS doctor_name,
              sv.name_en AS service_name, r.code AS room_code,
              ap.fee_centimes_snapshot, ap.ticket_number, ap.revision
            FROM appointments ap
@@ -719,7 +719,7 @@ export class BookingsService {
         }>(
           `SELECT
              ap.id, ap.clinic_id, ap.status, ap.starts_at, ap.ends_at, sh.time_zone,
-             c.name AS clinic_name, p.display_name AS doctor_name,
+             c.name AS clinic_name, coalesce(a.public_name,p.display_name) AS doctor_name,
              sv.name_en AS service_name, r.code AS room_code,
              ap.fee_centimes_snapshot, ap.ticket_number, ap.revision
            FROM appointments ap

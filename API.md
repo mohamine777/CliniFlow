@@ -55,3 +55,9 @@ Authenticated sessions and CSRF for mutations. Booking, rescheduling and claim r
 - GET /me/waitlist/slots?q= lists eligible occupied public times. POST /me/waitlist takes slotId and serviceId. POST /me/waitlist/{id}/claim or /leave acts on the caller's entry. Slot locks serialize allocation. Offers expire at the earlier of ten minutes or start time. The worker and authenticated refresh advance eligible entries.
 - GET /me/updates returns the current user's offers, reminder preference, due reminders and accepted schedule shares. POST /me/reminders takes enabled. POST /me/family takes identifier and consent=true. POST /me/family/{id} with accept=true accepts a pending invitation within 24 hours. Either party may revoke via accept=false. Family sharing creates no patient link.
 - GET C/analytics?days=30 returns daily counts for clinic admins, 1 to 90 days. Shift creation accepts mode timed_slot, numbered_shift or hybrid.
+
+## Account updates after M6
+
+- POST /api/v1/signup accepts only name, identifier, password and locale. Creates a patient identity without staff rights. POST /sessions separately to authenticate.
+- Clinic admin only, POST /api/v1/clinics/:clinic/doctors with name, identifier, specialty and fee (integer centimes). Returns membership id and a single-use code valid for 24 hours, redeemed at /api/v1/activations with the assigned identifier and a password.
+- POST /api/v1/clinics/:clinic/doctors/:membershipId accepts action reissue (pending only), edit (include name, specialty, serviceId and fee), or remove. Removal archives clinic membership, unpublishes the affiliation and closes future shifts. Outstanding visits and active future surgical reservations must be resolved first. Other clinic identities and medical records are retained.

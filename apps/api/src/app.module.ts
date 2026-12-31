@@ -1,3 +1,4 @@
+import {SignupController,DoctorsController} from './clinics/accounts.controller.js';
 import {MarketController} from './clinics/market.controller.js';
 import {ClinicalController,DocumentsController} from './clinics/clinical.controller.js';
 import {BillingController} from './clinics/billing.controller.js';
@@ -17,6 +18,7 @@ import { ClinicsController } from './clinics/clinics.controller.js';
 
 @Module({
   controllers: [
+SignupController,DoctorsController,
 MarketController,
 ClinicalController,DocumentsController,
 BillingController,

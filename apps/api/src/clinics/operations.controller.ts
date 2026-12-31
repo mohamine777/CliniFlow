@@ -104,6 +104,7 @@ export class ActivationController {
               id: string;
               display_name: string;
               issuer: string;
+              account_id: string | null;
               role: string;
               patient_id: string;
               specialty: string;
@@ -114,6 +115,38 @@ export class ActivationController {
             )
           ).rows[0];
           if (!inv) throw missing();
+          if (inv.account_id) {
+            const uid = inv.account_id;
+            if (
+              inv.role !== 'doctor' ||
+              !(
+                await c.query(
+                  "UPDATE memberships SET status='active' WHERE user_id=$1 AND clinic_id=$2 AND status='pending' AND removed_at IS NULL",
+                  [uid, clinic],
+                )
+              ).rowCount
+            )
+              throw missing();
+            if (
+              !(
+                await c.query(
+                  "UPDATE users SET status='active' WHERE id=$1 AND verified_identifier=$2 AND status='pending'",
+                  [uid, input.identifier],
+                )
+              ).rowCount
+            )
+              throw missing();
+            await c.query(
+              'INSERT INTO credentials(user_id,password_hash) VALUES($1,$2)',
+              [uid, hashPassword(input.password)],
+            );
+            await c.query(
+              'UPDATE affiliations SET published=true WHERE clinic_id=$1 AND practitioner_id IN (SELECT id FROM practitioners WHERE user_id=$2)',
+              [clinic, uid],
+            );
+            await audit(c, uid, clinic, inv.id, 'doctor.activated');
+            return { activated: true };
+          }
           const uid = randomUUID();
           await c.query(
             'INSERT INTO users(id,verified_identifier,display_name) VALUES($1,$2,$3)',
@@ -188,7 +221,7 @@ export class OperationsController {
         const members = admin
           ? (
               await c.query(
-                `SELECT m.id,u.display_name AS name,m.status,r.role FROM memberships m JOIN users u ON u.id=m.user_id JOIN membership_roles r ON r.membership_id=m.id WHERE m.clinic_id=$1 AND r.role IN ('doctor','secretary') ORDER BY name`,
+                `SELECT m.id,coalesce(a.public_name,u.display_name) AS name,m.status,r.role,u.verified_identifier AS identifier,a.specialty_code AS specialty,sv.id AS service,sv.price_centimes AS fee FROM memberships m JOIN users u ON u.id=m.user_id JOIN membership_roles r ON r.membership_id=m.id LEFT JOIN practitioners p ON p.user_id=u.id AND r.role='doctor' LEFT JOIN affiliations a ON a.practitioner_id=p.id AND a.clinic_id=m.clinic_id LEFT JOIN LATERAL (SELECT id,price_centimes FROM services WHERE affiliation_id=a.id ORDER BY published DESC,id LIMIT 1) sv ON true WHERE m.clinic_id=$1 AND m.removed_at IS NULL AND r.role IN ('doctor','secretary') ORDER BY name`,
                 [clinic],
               )
             ).rows
@@ -196,7 +229,7 @@ export class OperationsController {
         const pending = admin
           ? (
               await c.query(
-                `SELECT id,display_name AS name,role FROM activation_invites WHERE clinic_id=$1 AND role<>'patient' AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at>now() ORDER BY expires_at`,
+                `SELECT id,display_name AS name,role FROM activation_invites WHERE clinic_id=$1 AND account_id IS NULL AND role<>'patient' AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at>now() ORDER BY expires_at`,
                 [clinic],
               )
             ).rows
@@ -215,7 +248,7 @@ export class OperationsController {
         const doctors = schedule
           ? (
               await c.query(
-                `SELECT a.id,p.display_name AS name FROM affiliations a JOIN practitioners p ON p.id=a.practitioner_id WHERE a.clinic_id=$1 AND a.published AND ($2::uuid IS NULL OR p.user_id=$2) ORDER BY name`,
+                `SELECT a.id,coalesce(a.public_name,p.display_name) AS name FROM affiliations a JOIN practitioners p ON p.id=a.practitioner_id WHERE a.clinic_id=$1 AND a.published AND ($2::uuid IS NULL OR p.user_id=$2) ORDER BY name`,
                 [clinic, admin ? null : user],
               )
             ).rows
@@ -223,7 +256,7 @@ export class OperationsController {
         const shifts = schedule
           ? (
               await c.query(
-                `SELECT s.id,s.affiliation_id,s.room_id,(SELECT json_agg(json_build_object('start',b.starts_at,'end',b.ends_at) ORDER BY b.starts_at) FROM shift_breaks b WHERE b.shift_id=s.id) AS breaks,s.starts_at,s.ends_at,s.duration_min,s.mode,s.cap,s.reserved_count,p.display_name AS name,r.code,fn_shift_occupied_count(s.clinic_id,s.id) AS booked FROM shifts s JOIN affiliations a ON a.id=s.affiliation_id JOIN practitioners p ON p.id=a.practitioner_id JOIN rooms r ON r.id=s.room_id WHERE s.clinic_id=$1 AND NOT s.closed AND s.ends_at>$2 AND ($3::uuid IS NULL OR p.user_id=$3) ORDER BY s.starts_at`,
+                `SELECT s.id,s.affiliation_id,s.room_id,(SELECT json_agg(json_build_object('start',b.starts_at,'end',b.ends_at) ORDER BY b.starts_at) FROM shift_breaks b WHERE b.shift_id=s.id) AS breaks,s.starts_at,s.ends_at,s.duration_min,s.mode,s.cap,s.reserved_count,coalesce(a.public_name,p.display_name) AS name,r.code,fn_shift_occupied_count(s.clinic_id,s.id) AS booked FROM shifts s JOIN affiliations a ON a.id=s.affiliation_id JOIN practitioners p ON p.id=a.practitioner_id JOIN rooms r ON r.id=s.room_id WHERE s.clinic_id=$1 AND NOT s.closed AND s.ends_at>$2 AND ($3::uuid IS NULL OR p.user_id=$3) ORDER BY s.starts_at`,
                 [clinic, now, admin ? null : user],
               )
             ).rows
@@ -231,7 +264,7 @@ export class OperationsController {
         const slots = desk
           ? (
               await c.query(
-                `SELECT s.id,sh.mode,sh.id AS shift,s.starts_at,s.channel,v.id AS service,p.display_name AS name FROM slots s JOIN shifts sh ON sh.id=s.shift_id JOIN affiliations a ON a.id=sh.affiliation_id JOIN practitioners p ON p.id=a.practitioner_id JOIN services v ON v.affiliation_id=a.id WHERE s.clinic_id=$1 AND a.published AND v.published AND NOT s.blocked AND s.starts_at>$2 AND NOT wait_blocked(s.id) AND fn_room_open(s.id) AND NOT fn_has_resource_conflict((SELECT id FROM resources WHERE kind='practitioner' AND owner_ref=p.id),s.starts_at,s.ends_at) AND NOT fn_slot_is_occupied($1,s.id) AND fn_shift_occupied_count($1,sh.id)<sh.cap ORDER BY s.starts_at LIMIT 500`,
+                `SELECT s.id,sh.mode,sh.id AS shift,s.starts_at,s.channel,v.id AS service,coalesce(a.public_name,p.display_name) AS name FROM slots s JOIN shifts sh ON sh.id=s.shift_id JOIN affiliations a ON a.id=sh.affiliation_id JOIN practitioners p ON p.id=a.practitioner_id JOIN services v ON v.affiliation_id=a.id WHERE s.clinic_id=$1 AND a.published AND v.published AND NOT s.blocked AND s.starts_at>$2 AND NOT wait_blocked(s.id) AND fn_room_open(s.id) AND NOT fn_has_resource_conflict((SELECT id FROM resources WHERE kind='practitioner' AND owner_ref=p.id),s.starts_at,s.ends_at) AND NOT fn_slot_is_occupied($1,s.id) AND fn_shift_occupied_count($1,sh.id)<sh.cap ORDER BY s.starts_at LIMIT 500`,
                 [clinic, now],
               )
             ).rows
@@ -346,7 +379,7 @@ export class OperationsController {
         } else {
           const m = (
             await c.query<{ user_id: string }>(
-              `UPDATE memberships m SET status=$1 WHERE m.id=$2 AND m.clinic_id=$3 AND m.user_id<>$4 AND NOT EXISTS(SELECT FROM membership_roles WHERE membership_id=m.id AND role='clinic_admin') RETURNING user_id`,
+              `UPDATE memberships m SET status=$1 WHERE m.id=$2 AND m.clinic_id=$3 AND m.removed_at IS NULL AND m.status<>'pending' AND m.user_id<>$4 AND NOT EXISTS(SELECT FROM membership_roles WHERE membership_id=m.id AND role='clinic_admin') RETURNING user_id`,
               [x.status, x.id, clinic, user],
             )
           ).rows[0];
@@ -412,7 +445,7 @@ export class OperationsController {
         ).rows;
         const visits = (
           await c.query(
-            `SELECT a.id,a.patient_id,a.starts_at,a.ticket_number,p.display_name AS name FROM appointments a JOIN shifts s ON s.id=a.shift_id JOIN affiliations f ON f.id=s.affiliation_id JOIN practitioners p ON p.id=f.practitioner_id WHERE a.clinic_id=$1 AND a.status='confirmed' AND a.patient_id=ANY($2::uuid[]) ORDER BY a.starts_at`,
+            `SELECT a.id,a.patient_id,a.starts_at,a.ticket_number,coalesce(f.public_name,p.display_name) AS name FROM appointments a JOIN shifts s ON s.id=a.shift_id JOIN affiliations f ON f.id=s.affiliation_id JOIN practitioners p ON p.id=f.practitioner_id WHERE a.clinic_id=$1 AND a.status='confirmed' AND a.patient_id=ANY($2::uuid[]) ORDER BY a.starts_at`,
             [clinic, people.map((p) => p.id)],
           )
         ).rows;
@@ -514,7 +547,7 @@ export class TicketsController {
             doctor: string;
             time_zone: string;
           }>(
-            `SELECT a.clinic_id,a.ticket_number,a.starts_at,r.code AS room,c.name AS clinic,p.display_name AS doctor,s.time_zone
+            `SELECT a.clinic_id,a.ticket_number,a.starts_at,r.code AS room,c.name AS clinic,coalesce(f.public_name,p.display_name) AS doctor,s.time_zone
  FROM appointments a JOIN shifts s ON s.id=a.shift_id JOIN rooms r ON r.id=s.room_id
  JOIN affiliations f ON f.id=s.affiliation_id JOIN practitioners p ON p.id=f.practitioner_id JOIN clinics c ON c.id=a.clinic_id
  WHERE a.id=$1 AND a.status='confirmed' AND s.local_date>=($2::timestamptz AT TIME ZONE s.time_zone)::date

@@ -1,5 +1,6 @@
 'use client';
-import { Activation } from './Tickets';
+import Link from 'next/link';
+import { Activation, words } from './Tickets';
 
 import { Waves } from './Waves';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
@@ -9,7 +10,21 @@ import { t, type Locale } from '@cliniflow/contracts';
 import { apiFetch, ApiClientError, type SessionInfo } from '@/lib/api';
 import { useAuth } from './AuthProvider';
 
-export function LoginClient({ locale }: { locale: Locale }) {
+export function LoginClient({
+  locale,
+  signup = false,
+}: {
+  locale: Locale;
+  signup?: boolean;
+}) {
+  const l = words(locale),
+    create = l(
+      'Créer un compte patient',
+      'إنشاء حساب مريض',
+      'Create patient account',
+    ),
+    [name, setName] = useState(''),
+    [confirm, setConfirm] = useState('');
   const [visible, setVisible] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -26,21 +41,52 @@ export function LoginClient({ locale }: { locale: Locale }) {
     setSubmitting(true);
     setError(null);
     try {
+      if (signup) {
+        if (confirm !== password) {
+          setError(
+            l(
+              'Mots de passe différents',
+              'كلمتا المرور غير متطابقتين',
+              'Passwords do not match',
+            ),
+          );
+          return;
+        }
+        await apiFetch('/signup', {
+          method: 'POST',
+          body: JSON.stringify({
+            identifier: identifier.trim(),
+            name,
+            password,
+            locale,
+          }),
+        });
+      }
       const data = await apiFetch<SessionInfo>('/sessions', {
         method: 'POST',
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify({ identifier: identifier.trim(), password }),
       });
       setSession(data);
       const safeNext =
-        nextUrl && nextUrl.startsWith('/') && !nextUrl.startsWith('//')
+        nextUrl &&
+        nextUrl.startsWith('/' + locale + '/') &&
+        !nextUrl.includes(String.fromCharCode(92))
           ? nextUrl
-          : `/${locale}`;
+          : '/' +
+            locale +
+            (data.isOperator || data.memberships.length ? '/admin' : '/visits');
       router.push(safeNext);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
         setError(t(locale, 'loginFailed'));
       } else {
-        setError(t(locale, 'errorNetwork'));
+        setError(
+          err instanceof ApiClientError && err.status === 409
+            ? l('Identifiant déjà pris', 'اسم المستخدم محجوز', 'Username taken')
+            : err instanceof ApiClientError && err.status < 500
+              ? l('Vérifiez les champs', 'تحقق من الحقول', 'Check your details')
+              : t(locale, 'errorNetwork'),
+        );
       }
     } finally {
       setSubmitting(false);
@@ -66,16 +112,65 @@ export function LoginClient({ locale }: { locale: Locale }) {
       </aside>
       <div className="login-form space-y-5">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold">{t(locale, 'loginTitle')}</h1>
-          <p className="text-sm text-[var(--cf-muted)]">
-            {t(locale, 'loginSubtitle')}
+          <h1 className="text-2xl font-bold">
+            {signup ? create : t(locale, 'loginTitle')}
+          </h1>
+          <p className="text-sm">
+            {signup
+              ? l(
+                  'Pour les patients uniquement',
+                  'التسجيل مخصص للمرضى فقط',
+                  'For patients only',
+                )
+              : l(
+                  'Patients et personnel utilisent le même formulaire.',
+                  'للمريض والمدير والطاقم. نفتح لك الصفحة المناسبة لحسابك.',
+                  'Patients and staff sign in here. Your account determines your dashboard.',
+                )}
           </p>
         </div>
-
-        <div className="p-3 rounded-xl bg-[var(--cf-action-soft)] text-[var(--cf-text)] text-xs font-medium">
-          {t(locale, 'loginDemoNote')}
-        </div>
-
+        <Link
+          className="cf-btn-secondary w-full"
+          href={
+            '/' +
+            locale +
+            (signup ? '/login' : '/signup') +
+            (nextUrl ? '?next=' + encodeURIComponent(nextUrl) : '')
+          }
+        >
+          {signup ? t(locale, 'navLogin') : create}
+        </Link>
+        {!signup && process.env.NODE_ENV === 'development' && (
+          <div className="text-sm space-y-1">
+            <p>
+              {l(
+                'Démo locale · mot de passe dans .env',
+                'تجربة محلية · كلمة المرور في ملف ‎.env',
+                'Local demo · password in .env',
+              )}
+            </p>
+            <div className="flex gap-2">
+              {(
+                [
+                  ['patientOne', l('Patient', 'مريض', 'Patient')],
+                  ['adminA', l('Admin', 'مدير', 'Admin')],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="cf-btn-secondary"
+                  onClick={() => {
+                    setIdentifier(id);
+                    setPassword('');
+                  }}
+                >
+                  {label} · {id}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {error && (
           <div
             role="alert"
@@ -86,12 +181,28 @@ export function LoginClient({ locale }: { locale: Locale }) {
         )}
 
         <form onSubmit={onSubmit} className="space-y-4">
+          {signup && (
+            <label className="block">
+              {l('Nom complet', 'الاسم الكامل', 'Full name')}
+              <input
+                className="cf-input"
+                autoComplete="name"
+                id="signup-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                minLength={2}
+                maxLength={100}
+              />
+            </label>
+          )}
           <div>
             <label
               htmlFor="login-identifier"
               className="block text-sm font-semibold mb-1"
             >
-              {t(locale, 'loginIdentifier')}
+              {l('Identifiant', 'اسم المستخدم', 'Username')}{' '}
+              {signup && <bdi dir="ltr">3–60 · A–Z a–z 0–9 . _ -</bdi>}
             </label>
             <input
               id="login-identifier"
@@ -101,7 +212,8 @@ export function LoginClient({ locale }: { locale: Locale }) {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               className="cf-input"
-              placeholder="patientOne"
+              dir="ltr"
+              pattern={signup ? String.raw`[a-zA-Z0-9._\-]{3,60}` : undefined}
             />
           </div>
 
@@ -110,13 +222,15 @@ export function LoginClient({ locale }: { locale: Locale }) {
               htmlFor="login-password"
               className="block text-sm font-semibold mb-1"
             >
-              {t(locale, 'loginPassword')}
+              {t(locale, 'loginPassword')} {signup && '(12–128)'}
             </label>
             <div className="password">
               <input
                 id="login-password"
                 type={visible ? 'text' : 'password'}
-                autoComplete="current-password"
+                autoComplete={signup ? 'new-password' : 'current-password'}
+                minLength={signup ? 12 : undefined}
+                maxLength={128}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -139,6 +253,24 @@ export function LoginClient({ locale }: { locale: Locale }) {
             </div>
           </div>
 
+          {signup && (
+            <label className="block">
+              {l(
+                'Confirmer le mot de passe',
+                'تأكيد كلمة المرور',
+                'Confirm password',
+              )}
+              <input
+                className="cf-input"
+                id="signup-confirm"
+                required
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
+            </label>
+          )}
           <button
             type="submit"
             disabled={submitting}
@@ -146,11 +278,13 @@ export function LoginClient({ locale }: { locale: Locale }) {
           >
             {submitting
               ? t(locale, 'loginSubmitting')
-              : t(locale, 'loginSubmit')}
+              : signup
+                ? create
+                : t(locale, 'loginSubmit')}
             <ArrowRight size={18} className="forward" aria-hidden />
           </button>
         </form>
-        <Activation locale={locale} />
+        {!signup && <Activation locale={locale} />}
       </div>
     </div>
   );

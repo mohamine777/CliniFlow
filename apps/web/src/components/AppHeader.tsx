@@ -144,10 +144,22 @@ export function AppHeader({ locale }: { locale: Locale }) {
                 <span className="sr-only">{session.user.identifier}</span>
               </button>
             ) : (
-              <Link className="cf-btn-primary" href={`/${locale}/login`}>
-                <UserRound size={16} aria-hidden />
-                {t(locale, 'navLogin')}
-              </Link>
+              <>
+                <Link
+                  className="text-sm font-semibold text-blue-700"
+                  href={'/' + locale + '/signup'}
+                >
+                  {
+                    { ar: 'تسجيل جديد', fr: 'Inscription', en: 'Sign up' }[
+                      locale
+                    ]
+                  }
+                </Link>
+                <Link className="cf-btn-primary" href={`/${locale}/login`}>
+                  <UserRound size={16} aria-hidden />
+                  {t(locale, 'navLogin')}
+                </Link>
+              </>
             )}
           </div>
         </div>

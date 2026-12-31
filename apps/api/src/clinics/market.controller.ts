@@ -46,7 +46,7 @@ async function log(
 const inventory = ` FROM slots s JOIN shifts h ON h.id=s.shift_id JOIN affiliations f ON f.id=h.affiliation_id
  JOIN clinics cl ON cl.id=s.clinic_id JOIN practitioners p ON p.id=f.practitioner_id JOIN services v ON v.affiliation_id=f.id
  WHERE NOT h.closed AND f.published AND v.published AND cl.publication_status='published' AND s.channel='public' AND NOT s.blocked AND s.starts_at>$1 `;
-const projection = `SELECT s.id AS slot,v.id AS service,cl.name AS clinic,p.display_name AS doctor,s.starts_at AS start,v.price_centimes AS fee `;
+const projection = `SELECT s.id AS slot,v.id AS service,cl.name AS clinic,coalesce(f.public_name,p.display_name) AS doctor,s.starts_at AS start,v.price_centimes AS fee `;
 @Controller('api/v1')
 @UseGuards(SessionGuard)
 export class MarketController implements OnModuleInit, OnModuleDestroy {
@@ -243,7 +243,7 @@ export class MarketController implements OnModuleInit, OnModuleDestroy {
           await c.query(
             projection +
               inventory +
-              ` AND (fn_slot_is_occupied(s.clinic_id,s.id) OR wait_blocked(s.id)) AND position(lower($2) in lower(cl.name||' '||p.display_name||' '||cl.wilaya))>0 AND NOT EXISTS(SELECT FROM appointments a WHERE a.shift_id=h.id AND a.status NOT IN ('canceled','moved')) ORDER BY s.starts_at LIMIT 80`,
+              ` AND (fn_slot_is_occupied(s.clinic_id,s.id) OR wait_blocked(s.id)) AND position(lower($2) in lower(cl.name||' '||coalesce(f.public_name,p.display_name)||' '||cl.wilaya))>0 AND NOT EXISTS(SELECT FROM appointments a WHERE a.shift_id=h.id AND a.status NOT IN ('canceled','moved')) ORDER BY s.starts_at LIMIT 80`,
             [this.db.clock.now(), (q ?? '').slice(0, 100)],
           )
         ).rows,
@@ -348,7 +348,7 @@ export class MarketController implements OnModuleInit, OnModuleDestroy {
       );
       const entries = (
         await c.query(
-          `SELECT w.id,w.state,w.until_at AS expiry,s.starts_at AS start,cl.name AS clinic,p.display_name AS doctor,v.price_centimes AS fee FROM wait_entries w JOIN slots s ON s.id=w.slot_id JOIN clinics cl ON cl.id=s.clinic_id JOIN services v ON v.id=w.service_id JOIN affiliations f ON f.id=v.affiliation_id JOIN practitioners p ON p.id=f.practitioner_id WHERE w.state IN ('waiting','offered') ORDER BY s.starts_at`,
+          `SELECT w.id,w.state,w.until_at AS expiry,s.starts_at AS start,cl.name AS clinic,coalesce(f.public_name,p.display_name) AS doctor,v.price_centimes AS fee FROM wait_entries w JOIN slots s ON s.id=w.slot_id JOIN clinics cl ON cl.id=s.clinic_id JOIN services v ON v.id=w.service_id JOIN affiliations f ON f.id=v.affiliation_id JOIN practitioners p ON p.id=f.practitioner_id WHERE w.state IN ('waiting','offered') ORDER BY s.starts_at`,
         )
       ).rows;
       const enabled = Boolean(

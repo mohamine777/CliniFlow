@@ -29,7 +29,14 @@ type Shift = Person & {
   breaks: { start: string; end: string }[] | null;
 };
 type Data = {
-  members: (Person & { role: string; status: string })[];
+  members: (Person & {
+    role: string;
+    status: string;
+    identifier: string;
+    specialty: string;
+    service: string;
+    fee: number;
+  })[];
   pending: (Person & { role: string })[];
   specialties: Record<string, string>[];
   rooms: { id: string; code: string }[];
@@ -119,11 +126,17 @@ export function Operations({
     } catch (e) {
       fail(
         e instanceof ApiClientError && e.status === 409
-          ? l(
-              'Conflit ou action déjà effectuée. Vérifiez les disponibilités.',
-              'تعارض أو عملية سبق تنفيذها. راجع المواعيد.',
-              'Conflict or action already completed. Check availability.',
-            )
+          ? tab === 'staff'
+            ? l(
+                'Identifiant pris ou consultations et interventions à résoudre.',
+                'تحقق من توفر اسم المستخدم أو وجود مواعيد أو عمليات معلّقة قبل الحذف.',
+                'Username in use or outstanding appointments or surgeries.',
+              )
+            : l(
+                'Conflit ou action déjà effectuée. Vérifiez les disponibilités.',
+                'تعارض أو عملية سبق تنفيذها. راجع المواعيد.',
+                'Conflict or action already completed. Check availability.',
+              )
           : l(
               'Action impossible. Vérifiez les champs, la date et les droits.',
               'تعذّر التنفيذ. تحقق من البيانات والتاريخ والصلاحيات.',
@@ -177,7 +190,7 @@ export function Operations({
       id: 'staff',
       visible: admin,
       icon: Users,
-      label: l('Équipe', 'الفريق', 'Team'),
+      label: l('Médecins et équipe', 'الأطباء والفريق', 'Doctors & staff'),
     },
     {
       id: 'plan',
@@ -249,6 +262,13 @@ export function Operations({
             onFocus={(e) => e.target.select()}
             value={code}
           />
+          <p>
+            {l(
+              'Connexion → Activer une invitation. Utilisez l’identifiant attribué, le cas échéant.',
+              'الدخول ← تفعيل دعوة. استخدم اسم المستخدم المخصص لك إن وُجد.',
+              'Sign in → Activate invitation. Use your assigned username if provided.',
+            )}
+          </p>
           <button onClick={() => show('')}>
             {l('Masquer', 'إخفاء', 'Hide')}
           </button>
@@ -260,16 +280,18 @@ export function Operations({
             <>
               <form
                 onSubmit={form(async (v, f) => {
-                  await invite(
-                    doctor
-                      ? {
-                          role: 'doctor',
+                  if (doctor)
+                    show(
+                      (
+                        await post<{ code: string }>('doctors', {
+                          identifier: v.identifier,
                           name: v.name,
                           specialty: v.specialty,
-                          fee: Number(v.fee) * 100,
-                        }
-                      : { role: 'secretary', name: v.name },
-                  );
+                          fee: Math.round(Number(v.fee) * 100),
+                        })
+                      ).code,
+                    );
+                  else await invite({ role: 'secretary', name: v.name });
                   f.reset();
                   toggle(false);
                 })}
@@ -291,6 +313,16 @@ export function Operations({
                 {doctor && (
                   <>
                     <label>
+                      {l('Identifiant', 'اسم المستخدم', 'Username')}{' '}
+                      <bdi dir="ltr">3–60 · A–Z a–z 0–9 . _ -</bdi>
+                      <input
+                        required
+                        name="identifier"
+                        dir="ltr"
+                        pattern={String.raw`[a-zA-Z0-9._\-]{3,60}`}
+                      />
+                    </label>
+                    <label>
                       {l('Spécialité', 'التخصص', 'Specialty')}
                       <select required name="specialty">
                         {data.specialties.map((s) => (
@@ -302,18 +334,35 @@ export function Operations({
                     </label>
                     <label>
                       {l('Tarif', 'السعر', 'Fee')} (DZD)
-                      <input required type="number" name="fee" min={0} />
+                      <input
+                        required
+                        type="number"
+                        name="fee"
+                        step=".01"
+                        min={0}
+                      />
                     </label>
                   </>
                 )}
                 <button className="cf-btn-primary">
-                  {l('Inviter', 'دعوة', 'Invite')}
+                  {doctor
+                    ? l(
+                        'Créer le compte médecin',
+                        'إنشاء حساب طبيب',
+                        'Create doctor account',
+                      )
+                    : l('Inviter', 'دعوة', 'Invite')}
                 </button>
               </form>
               {[
                 ...data.pending.map((p) => ({ ...p, status: 'pending' })),
                 ...data.members,
               ].map((m) => {
+                const account =
+                  m.role === 'doctor'
+                    ? data.members.find((member) => member.id === m.id)
+                    : null;
+                const path = 'doctors/' + m.id;
                 const pending = m.status === 'pending',
                   active = m.status === 'active';
                 return (
@@ -326,28 +375,132 @@ export function Operations({
                           ? l('Actif', 'نشط', 'Active')
                           : l('Suspendu', 'معلّق', 'Suspended')}
                     </span>
-                    <button
-                      className="cf-btn-secondary"
-                      onClick={() =>
-                        confirm(m.name + ' ?') &&
-                        run(async () => {
-                          await post('members', {
-                            id: m.id,
-                            status: pending
-                              ? 'revoked'
-                              : active
-                                ? 'suspended'
-                                : 'active',
-                          });
-                        })
-                      }
-                    >
-                      {pending
-                        ? l('Révoquer', 'سحب', 'Revoke')
-                        : active
-                          ? l('Suspendre', 'تعليق', 'Suspend')
-                          : l('Réactiver', 'إعادة تفعيل', 'Resume')}
-                    </button>
+                    {account && (
+                      <>
+                        <bdi dir="ltr">@{account.identifier}</bdi>
+                        <details>
+                          <summary className="cf-btn-secondary">
+                            {l('Modifier', 'تعديل', 'Edit')}
+                          </summary>
+                          <form
+                            key={[
+                              account.name,
+                              account.specialty,
+                              account.fee,
+                            ].join(':')}
+                            onSubmit={form(async (v, f) => {
+                              await post(path, {
+                                action: 'edit',
+                                name: v.name,
+                                specialty: v.specialty,
+                                fee: Math.round(Number(v.fee) * 100),
+                                serviceId: account.service,
+                              });
+                              f.closest('details')?.removeAttribute('open');
+                            })}
+                          >
+                            <label>
+                              {name}
+                              <input
+                                name="name"
+                                required
+                                minLength={2}
+                                maxLength={100}
+                                defaultValue={account.name}
+                              />
+                            </label>
+                            <label>
+                              {l('Spécialité', 'التخصص', 'Specialty')}
+                              <select
+                                name="specialty"
+                                required
+                                defaultValue={account.specialty}
+                              >
+                                {data.specialties.map((s) => (
+                                  <option key={s.code} value={s.code}>
+                                    {s['label_' + locale] || s.code}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label>
+                              {l('Tarif', 'السعر', 'Fee')} (DZD)
+                              <input
+                                name="fee"
+                                type="number"
+                                required
+                                min={0}
+                                step=".01"
+                                defaultValue={account.fee / 100}
+                              />
+                            </label>
+                            <button className="cf-btn-primary">
+                              {l('Enregistrer', 'حفظ', 'Save')}
+                            </button>
+                          </form>
+                        </details>
+                        <button
+                          className="text-red-700"
+                          onClick={() =>
+                            confirm(
+                              l(
+                                'Retirer de cette clinique uniquement ? Historique conservé.',
+                                'حذف الطبيب من هذه العيادة فقط مع حفظ السجلات؟',
+                                'Remove from this clinic only and retain history?',
+                              ) +
+                                ' ' +
+                                m.name,
+                            ) &&
+                            run(async () => {
+                              await post(path, { action: 'remove' });
+                            })
+                          }
+                        >
+                          {l('Retirer', 'حذف من العيادة', 'Remove from clinic')}
+                        </button>
+                      </>
+                    )}
+                    {pending && account ? (
+                      <button
+                        className="cf-btn-secondary"
+                        onClick={() =>
+                          run(async () =>
+                            show(
+                              (
+                                await post<{ code: string }>(path, {
+                                  action: 'reissue',
+                                })
+                              ).code,
+                            ),
+                          )
+                        }
+                      >
+                        {l('Nouveau code', 'رمز جديد', 'New code')}
+                      </button>
+                    ) : (
+                      <button
+                        className="cf-btn-secondary"
+                        onClick={() =>
+                          confirm(m.name + ' ?') &&
+                          run(async () => {
+                            await post('members', {
+                              id: m.id,
+                              status: pending
+                                ? 'revoked'
+                                : active
+                                  ? 'suspended'
+                                  : 'active',
+                            });
+                          })
+                        }
+                      >
+                        {pending
+                          ? l('Révoquer', 'سحب', 'Revoke')
+                          : active
+                            ? l('Suspendre', 'تعليق', 'Suspend')
+                            : l('Réactiver', 'إعادة تفعيل', 'Resume')}
+                      </button>
+                    )}
                   </div>
                 );
               })}

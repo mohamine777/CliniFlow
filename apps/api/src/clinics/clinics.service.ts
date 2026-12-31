@@ -84,7 +84,7 @@ export class ClinicsService {
           practitioner: string;
           room: string;
         }>(
-          `SELECT a.starts_at AS start, p.display_name AS practitioner, r.code AS room
+          `SELECT a.starts_at AS start, coalesce(f.public_name,p.display_name) AS practitioner, r.code AS room
              FROM appointments a
              JOIN shifts s ON (s.clinic_id, s.id) = (a.clinic_id, a.shift_id)
              JOIN rooms r ON (r.clinic_id, r.id) = (s.clinic_id, s.room_id)

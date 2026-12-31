@@ -32,7 +32,7 @@ export class AuthController {
   ) {
     const input = parseOrThrow(loginSchema, body);
     const env = getEnv();
-    const { rawToken, expiresAt, session } = await this.auth.login(
+    const { rawToken, session } = await this.auth.login(
       input.identifier,
       input.password,
     );
@@ -42,7 +42,7 @@ export class AuthController {
       sameSite: 'lax',
       secure: env.NODE_ENV === 'production',
       path: '/',
-      expires: expiresAt,
+      maxAge: env.SESSION_TTL_HOURS * 60 * 60 * 1000,
     });
 
     return {
