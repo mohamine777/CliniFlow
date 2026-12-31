@@ -1221,3 +1221,157 @@ test('T09: rotate QR and atomically admit only once at the right clinic, five mi
     later.kill('SIGTERM');
   }
 });
+
+async function readMarket<T>(path: string, s: ClientSession) {
+  const response = await fetch(API_BASE + path, {
+    headers: { Cookie: s.cookie },
+  });
+  assert.equal(response.status, 200, path);
+  return (await response.json()) as T;
+}
+test('T16: failed move preserves original, successful move offers old seat exclusively and expires to next', async () => {
+  const [p, q, r, doctor] = (await Promise.all(
+    ['patientOne', 'patientTwo', 'adminB', 'doctorD1'].map(login),
+  )) as [ClientSession, ClientSession, ClientSession, ClientSession];
+  const shift = await ok<{ slotIds: string[] }>(
+    send(
+      deskPath + '/shifts',
+      {
+        affiliationId: DEMO_IDS.affiliations.A_D1,
+        roomId: DEMO_IDS.rooms.A_04,
+        localDate: '2027-01-04',
+        startsAt: '2027-01-04T13:00:00+01:00',
+        endsAt: '2027-01-04T14:00:00+01:00',
+        cap: 2,
+        mode: 'hybrid',
+        reservedCount: 1,
+        durationMinutes: 30,
+      },
+      doctor,
+    ),
+  );
+  const seat = {
+    slotId: DEMO_IDS.slots.A_D1_1030,
+    serviceId: DEMO_IDS.services.A_cardio,
+  };
+  const original = await ok<{ id: string }>(send('/me/bookings', seat, p));
+  const move = '/me/bookings/' + original.id + '/reschedule';
+  const a = await ok<{ id: string }>(send('/me/waitlist', seat, q)),
+    b = await ok<{ id: string }>(send('/me/waitlist', seat, r));
+  assert.equal(
+    (
+      await send(
+        move,
+        { ...seat, slotId: DEMO_IDS.slots.A_D1_0900, revision: 1 },
+        p,
+      )
+    ).status,
+    409,
+  );
+  assert.equal(
+    (await readMarket<{ status: string }>('/me/bookings/' + original.id, p))
+      .status,
+    'confirmed',
+  );
+  const options = await readMarket<{ slot: string }[]>(
+    '/me/bookings/' + original.id + '/options',
+    p,
+  );
+  assert.ok(options.some((x) => x.slot === shift.slotIds[0]));
+  const fresh = await ok<{ id: string }>(
+    send(move, { ...seat, slotId: shift.slotIds[0], revision: 1 }, p),
+  );
+  assert.equal(
+    (await readMarket<{ status: string }>('/me/bookings/' + original.id, p))
+      .status,
+    'moved',
+  );
+  const updates = (s: ClientSession) =>
+    readMarket<{
+      entries: { state: string }[];
+      reminders: { id: string }[];
+      shared: { relative: string }[];
+    }>('/me/updates', s);
+  assert.equal((await updates(q)).entries[0]?.state, 'offered');
+  assert.equal((await updates(r)).entries[0]?.state, 'waiting');
+  assert.equal((await send('/me/bookings', seat, p)).status, 409);
+  const claim = (id: string, s: ClientSession) =>
+    send('/me/waitlist/' + id + '/claim', {}, s);
+  assert.equal((await claim(b.id, r)).status, 409);
+  const db = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+  await db.connect();
+  try {
+    await db.query('UPDATE wait_entries SET until_at=$1 WHERE id=$2', [
+      CLOCK_ISO,
+      a.id,
+    ]);
+  } finally {
+    await db.end();
+  }
+  assert.equal((await updates(r)).entries[0]?.state, 'offered');
+  assert.equal((await claim(a.id, q)).status, 409);
+  await ok(claim(b.id, r));
+  assert.equal((await updates(p)).reminders.length, 0);
+  await ok(send('/me/reminders', { enabled: true }, p));
+  assert.equal((await updates(p)).reminders[0]?.id, fresh.id);
+  const invite = await ok<{ id: string }>(
+    send('/me/family', { identifier: 'patientTwo', consent: true }, p),
+  );
+  const path = '/me/family/' + invite.id;
+  assert.equal((await updates(q)).shared.length, 0);
+  assert.equal((await send(path, { accept: true }, r)).status, 404);
+  await ok(send(path, { accept: true }, q));
+  assert.equal((await updates(q)).shared.length, 1);
+  assert.equal(
+    (await send('/me/bookings/' + fresh.id + '/cancel', { revision: 1 }, q))
+      .status,
+    404,
+  );
+  await ok(send(path, { accept: false }, p));
+  assert.deepEqual((await updates(q)).shared, []);
+});
+test('M6: operator review provisions a single clinic, rejects duplicate decisions, restricts analytics', async () => {
+  const p = await login('patientOne'),
+    op = await login('operator'),
+    a = await login('adminA');
+  const apply = (name: string) =>
+    ok<{ id: string }>(
+      send(
+        '/clinic-requests',
+        { name, address: 'Demo road', wilaya: 'Oran', commune: 'Oran' },
+        p,
+      ),
+    );
+  const decide = (id: string, who: ClientSession, approve = true) =>
+    send(
+      '/clinic-requests/' + id + '/review',
+      { approve, reason: 'Test review' },
+      who,
+    );
+  const x = await apply('Test clinic');
+  assert.equal((await decide(x.id, a)).status, 403);
+  const result = await ok<{ clinic: string }>(decide(x.id, op));
+  assert.ok(result.clinic);
+  assert.equal((await decide(x.id, op)).status, 409);
+  await ok(decide((await apply('Second demo')).id, op, false));
+  const report = '/clinics/' + result.clinic + '/analytics?days=7';
+  assert.equal((await readMarket<unknown[]>(report, p)).length, 7);
+  assert.equal(
+    (await fetch(API_BASE + report, { headers: { Cookie: op.cookie } })).status,
+    403,
+  );
+  const db = new pg.Client({ connectionString: TEST_MIGRATION_URL });
+  await db.connect();
+  try {
+    await db.query(
+      "UPDATE memberships SET status='suspended' WHERE clinic_id=$1",
+      [result.clinic],
+    );
+  } finally {
+    await db.end();
+  }
+  assert.equal(
+    (await fetch(API_BASE + report, { headers: { Cookie: p.cookie } })).status,
+    403,
+  );
+});

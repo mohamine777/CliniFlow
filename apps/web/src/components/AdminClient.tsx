@@ -1,4 +1,5 @@
 'use client';
+import { Registration, Analytics } from './Market';
 import { Clinical } from './Clinical';
 import { Billing } from './Billing';
 import { Queue } from './Queue';
@@ -95,20 +96,8 @@ export function AdminClient({ locale }: { locale: Locale }) {
     );
   }
 
-  if (session.memberships.length === 0) {
-    return (
-      <div className="cf-card p-8 text-center space-y-3">
-        <h1 className="text-2xl font-bold">{t(locale, 'adminTitle')}</h1>
-        <p className="text-[var(--cf-danger)] font-semibold">
-          {t(locale, 'adminDenied')}
-        </p>
-        <p className="text-sm text-[var(--cf-muted)]">
-          {t(locale, 'adminBoundaryNote')}
-        </p>
-      </div>
-    );
-  }
-
+  if (session.isOperator || session.memberships.length === 0)
+    return <Registration locale={locale} expanded />;
   const roles =
     session.memberships.find((m) => m.clinicId === selectedClinicId)?.roles ??
     [];
@@ -170,6 +159,13 @@ export function AdminClient({ locale }: { locale: Locale }) {
       {overview?.clinic.id === selectedClinicId && (
         <>
           {' '}
+          {roles.includes('clinic_admin') && (
+            <Analytics
+              key={'metrics-' + selectedClinicId}
+              clinic={selectedClinicId}
+              locale={locale}
+            />
+          )}
           <Queue
             key={'queue-' + selectedClinicId}
             locale={locale}
@@ -303,6 +299,7 @@ export function AdminClient({ locale }: { locale: Locale }) {
           </section>
         </>
       )}
+      <Registration locale={locale} />
     </div>
   );
 }

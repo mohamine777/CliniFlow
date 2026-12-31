@@ -6,6 +6,7 @@ import './operations.css';
 import './live.css';
 import './billing.css';
 import './chart.css';
+import './market.css';
 
 export const metadata: Metadata = {
   title: 'CliniFlow',

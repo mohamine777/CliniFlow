@@ -1,0 +1,125 @@
+.marketLine,
+.news,
+.switchNote,
+.trend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.marketLine,
+.news {
+  padding: 14px 6px;
+  flex-wrap: wrap;
+  color: #113468;
+  overflow-wrap: anywhere;
+}
+.marketLine {
+  border-top: 1px solid #dfe8f7;
+}
+.marketLine > span {
+  flex: 1 1 200px;
+}
+.marketLine small {
+  display: block;
+  font-size: 13px;
+  margin-block: 5px;
+  color: #43648b;
+}
+.personalMarket .marketLine,
+.news {
+  background: white;
+  border: 1px solid #dae6f5;
+  border-radius: 14px;
+  padding: 14px;
+  margin-block: 8px;
+}
+.personalMarket .offer,
+.news {
+  background: #e7f4ff;
+  color: #144898;
+  border-inline-start: 4px solid #1872df;
+}
+.market .chartBody .switchNote {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding-block: 12px;
+}
+.switchNote input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  accent-color: #115bd8;
+  flex-shrink: 0;
+}
+.market form {
+  margin-bottom: 16px;
+}
+.market [role='alert'] {
+  color: #91242f;
+  margin-block: 8px;
+}
+.trend {
+  height: 124px;
+  align-items: end;
+  gap: 3px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ceddf3;
+}
+.trend > div {
+  background: #2e72df;
+  flex: 1;
+  border-radius: 5px 5px 0 0;
+}
+.analytics .cashgrid div:last-child {
+  background: #edf4ff;
+  color: #144397;
+}
+.analytics .cashgrid div:first-child {
+  background: #145ac9;
+  color: white;
+}
+.choices {
+  color: #103568;
+  background: white;
+  width: min(94vw, 530px);
+  max-height: 85dvh;
+  overflow: auto;
+  margin: auto;
+  border-radius: 22px;
+  text-align: start;
+  padding: 24px;
+}
+.choices::backdrop {
+  background: #10284ca3;
+}
+.choices h2 {
+  font-weight: 800;
+  font-size: 19px;
+}
+.choices p {
+  font-size: 14px;
+  margin-block: 12px;
+}
+.choice {
+  display: block;
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+  color: #144da9;
+  background: #edf5ff;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.choice:hover {
+  background: #d5e6ff;
+}
+.visit .shrink-0:has(.market) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}

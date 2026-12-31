@@ -223,7 +223,7 @@ export class OperationsController {
         const shifts = schedule
           ? (
               await c.query(
-                `SELECT s.id,s.affiliation_id,s.room_id,(SELECT json_agg(json_build_object('start',b.starts_at,'end',b.ends_at) ORDER BY b.starts_at) FROM shift_breaks b WHERE b.shift_id=s.id) AS breaks,s.starts_at,s.ends_at,s.duration_min,s.cap,s.reserved_count,p.display_name AS name,r.code,fn_shift_occupied_count(s.clinic_id,s.id) AS booked FROM shifts s JOIN affiliations a ON a.id=s.affiliation_id JOIN practitioners p ON p.id=a.practitioner_id JOIN rooms r ON r.id=s.room_id WHERE s.clinic_id=$1 AND NOT s.closed AND s.ends_at>$2 AND ($3::uuid IS NULL OR p.user_id=$3) ORDER BY s.starts_at`,
+                `SELECT s.id,s.affiliation_id,s.room_id,(SELECT json_agg(json_build_object('start',b.starts_at,'end',b.ends_at) ORDER BY b.starts_at) FROM shift_breaks b WHERE b.shift_id=s.id) AS breaks,s.starts_at,s.ends_at,s.duration_min,s.mode,s.cap,s.reserved_count,p.display_name AS name,r.code,fn_shift_occupied_count(s.clinic_id,s.id) AS booked FROM shifts s JOIN affiliations a ON a.id=s.affiliation_id JOIN practitioners p ON p.id=a.practitioner_id JOIN rooms r ON r.id=s.room_id WHERE s.clinic_id=$1 AND NOT s.closed AND s.ends_at>$2 AND ($3::uuid IS NULL OR p.user_id=$3) ORDER BY s.starts_at`,
                 [clinic, now, admin ? null : user],
               )
             ).rows
@@ -231,7 +231,7 @@ export class OperationsController {
         const slots = desk
           ? (
               await c.query(
-                `SELECT s.id,s.starts_at,s.channel,v.id AS service,p.display_name AS name FROM slots s JOIN shifts sh ON sh.id=s.shift_id JOIN affiliations a ON a.id=sh.affiliation_id JOIN practitioners p ON p.id=a.practitioner_id JOIN services v ON v.affiliation_id=a.id WHERE s.clinic_id=$1 AND a.published AND v.published AND NOT s.blocked AND s.starts_at>$2 AND fn_room_open(s.id) AND NOT fn_has_resource_conflict((SELECT id FROM resources WHERE kind='practitioner' AND owner_ref=p.id),s.starts_at,s.ends_at) AND NOT fn_slot_is_occupied($1,s.id) AND fn_shift_occupied_count($1,sh.id)<sh.cap ORDER BY s.starts_at LIMIT 500`,
+                `SELECT s.id,sh.mode,sh.id AS shift,s.starts_at,s.channel,v.id AS service,p.display_name AS name FROM slots s JOIN shifts sh ON sh.id=s.shift_id JOIN affiliations a ON a.id=sh.affiliation_id JOIN practitioners p ON p.id=a.practitioner_id JOIN services v ON v.affiliation_id=a.id WHERE s.clinic_id=$1 AND a.published AND v.published AND NOT s.blocked AND s.starts_at>$2 AND NOT wait_blocked(s.id) AND fn_room_open(s.id) AND NOT fn_has_resource_conflict((SELECT id FROM resources WHERE kind='practitioner' AND owner_ref=p.id),s.starts_at,s.ends_at) AND NOT fn_slot_is_occupied($1,s.id) AND fn_shift_occupied_count($1,sh.id)<sh.cap ORDER BY s.starts_at LIMIT 500`,
                 [clinic, now],
               )
             ).rows

@@ -293,7 +293,7 @@ export class ClinicsService {
              starts_at, ends_at, duration_min, cap, reserved_count, mode, version
            ) VALUES (
              $1, $2, $3, $4, $5::date, $6,
-             $7::timestamptz, $8::timestamptz, $9, $10, $11, 'timed_slot', 1
+             $7::timestamptz, $8::timestamptz, $9, $10, $11, $12, 1
            )`,
             [
               shiftId,
@@ -306,7 +306,7 @@ export class ClinicsService {
               input.endsAt,
               input.durationMinutes,
               input.cap,
-              input.reservedCount,
+              input.reservedCount,input.mode,
             ],
           );
 

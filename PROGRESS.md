@@ -1,8 +1,8 @@
 # CliniFlow • Implementation Progress
 
 ## Status
-- **Completed:** M0 (Local foundation), M1 (Marketplace), M2 (Staff operations), M3 (Live clinic pilot), M4 (Billing) and M5 (Clinical simulation)
-- **Next milestone:** Review the synthetic pilot before M6. No deployment.
+- **Completed:** M0 (Local foundation), M1 (Marketplace), M2 (Staff operations), M3 (Live clinic pilot), M4 (Billing), M5 (Clinical simulation) and M6 (Marketplace pilot)
+- **Next milestone:** M7 readiness review. No deployment.
 - **Data boundary:** Synthetic demo fixtures only (`demo.json`). No real patient data, no external paid APIs, no deployment.
 
 ## Tested Environment & Dependency Versions
@@ -114,3 +114,10 @@
 - npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (15 including T13 and T14) passed on isolated PostgreSQL 19. Next still warns about ESLint plugin discovery. Verified both upgrade on an existing synthetic database and fresh test creation.
 - Chromium production web build: saved a note, issued a reviewed demo prescription, opened and printed it from the Arabic patient portal, scheduled and cancelled a theatre block, and checked the French doctor screen and Arabic patient screen at 360 px. PDF output contained the released text, without the private note or ticket list.
 - Limitations: fixed v1 templates with cardiology, dental and general labels, one synthetic operating roster and one anesthesia team as a resource. No team delegation, medical advice, individual anesthesia credentials, external pharmacy connection, digital signatures, file uploads or real prescribing. Existing printed copies cannot be withdrawn. Obtain clinical and privacy review before considering actual use. No M6 work.
+
+## M6 — marketplace pilot
+- Apply migrations 0009 and 0010 after building. RUN.md section 12 documents the walkthrough. No new dependencies or credentials.
+- Authenticated clinic applications and operator decisions provision a scoped admin and initial room. Added scheduling modes, atomic moves with history, opt-in ten-minute offers, in-app reminders, revocable schedule-only sharing, and admin metrics.
+- npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (17) passed with synthetic data and isolated PostgreSQL. T16 covers rollback, expiry and exclusive claims. Tests also covered family revocation, reminder opt-in, a denied operator analytics request and removal of existing membership access. Existing Next ESLint plugin discovery warning remains.
+- Chromium production web build: an English patient moved 14:00 to 16:00. A second Arabic patient at 360px joined the original slot's list and claimed it. Verified in-app reminder, family invitation, acceptance and removal. French admin loaded the 30-day series and submitted a clinic application. Operator approved in English.
+- Limitations: rescheduling within the same service, one offer per slot, periodic polling, in-app delivery only, no dependent identities or delegated edits. Hybrid walk-in suggestions are calculated in the desk UI and validated at booking. Pilot review required before any live use. No M7 deployment.

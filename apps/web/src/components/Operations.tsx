@@ -16,6 +16,7 @@ type Match = {
   })[];
 };
 type Shift = Person & {
+  mode: string;
   affiliation_id: string;
   room_id: string;
   starts_at: string;
@@ -34,7 +35,13 @@ type Data = {
   rooms: { id: string; code: string }[];
   doctors: Person[];
   shifts: Shift[];
-  slots: (Person & { starts_at: string; service: string; channel: string })[];
+  slots: (Person & {
+    mode: string;
+    shift: string;
+    starts_at: string;
+    service: string;
+    channel: string;
+  })[];
   now: string;
 };
 const day = (iso: string) =>
@@ -190,6 +197,18 @@ export function Operations({
     save = l('Enregistrer', 'حفظ', 'Save'),
     name = l('Nom complet', 'الاسم الكامل', 'Full name'),
     reserved = l('Sans rendez-vous', 'حضور مباشر', 'Walk-in');
+  const [channel, setChannel] = useState('walk_in');
+  const deskSlots = (data?.slots ?? []).filter((s, _, all) => {
+    if (channel === 'phone') return s.channel === 'public';
+    if (s.mode !== 'hybrid') return true;
+    const group = all.filter(
+      (x) => x.shift === s.shift && x.service === s.service,
+    );
+    return (
+      (group.find((x) => x.channel === 'reserved_walk_in') ?? group[0])?.id ===
+      s.id
+    );
+  });
   return (
     <section className="ops">
       <div className="switches">
@@ -361,6 +380,7 @@ export function Operations({
                     cap: Number(v.cap),
                     reservedCount: Number(v.reserve),
                     weeks: Number(v.weeks),
+                    mode: v.mode,
                     breaks: v.pause
                       ? [{ startsAt: at(v.pause), endsAt: at(v.resume ?? '') }]
                       : [],
@@ -468,6 +488,20 @@ export function Operations({
                     />
                   </label>
                 ))}
+                <label>
+                  {l('Mode', 'نظام المواعيد', 'Mode')}
+                  <select name="mode" defaultValue={edit?.mode ?? 'timed_slot'}>
+                    <option value="timed_slot">
+                      {l('Créneaux', 'أوقات محددة', 'Timed')}
+                    </option>
+                    <option value="numbered_shift">
+                      {l('Numéros', 'بالأرقام', 'Numbered')}
+                    </option>
+                    <option value="hybrid">
+                      {l('Mixte', 'مختلط', 'Hybrid')}
+                    </option>
+                  </select>
+                </label>
                 <button className="cf-btn-primary">{save}</button>
                 {edit && (
                   <button type="button" onClick={() => change(undefined)}>
@@ -660,7 +694,11 @@ export function Operations({
                   >
                     <label>
                       {l('Canal', 'القناة', 'Channel')}
-                      <select name="source">
+                      <select
+                        name="source"
+                        value={channel}
+                        onChange={(e) => setChannel(e.target.value)}
+                      >
                         <option value="walk_in">{reserved}</option>
                         <option value="phone">
                           {l('Téléphone', 'الهاتف', 'Phone')}
@@ -669,9 +707,14 @@ export function Operations({
                     </label>
                     <label>
                       {l('Créneau', 'الموعد', 'Slot')}
-                      <select name="slot" required defaultValue="">
+                      <select
+                        key={channel}
+                        name="slot"
+                        required
+                        defaultValue=""
+                      >
                         <option value="">—</option>
-                        {data.slots.map((s) => (
+                        {deskSlots.map((s) => (
                           <option key={s.id} value={s.id}>
                             {stamp(s.starts_at)} · {s.name}{' '}
                             {s.channel === 'reserved_walk_in' ? reserved : ''}

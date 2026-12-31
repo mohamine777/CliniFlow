@@ -1,4 +1,5 @@
 'use client';
+import { Personal, Move } from './Market';
 import { Documents } from './Clinical';
 import { MyQueue } from './Queue';
 import { Ticket } from './Tickets';
@@ -141,6 +142,7 @@ export function VisitsClient({ locale }: { locale: Locale }) {
 
   return (
     <div className="space-y-6">
+      <Personal locale={locale} refresh={loadVisits} />
       <Documents locale={locale} />
       <div className="page-title patient-heading">
         <div className="glyph">
@@ -261,6 +263,7 @@ export function VisitsClient({ locale }: { locale: Locale }) {
                 {b.status === 'confirmed' && (
                   <div className="shrink-0">
                     <Ticket appointmentId={b.id} locale={locale} />
+                    <Move locale={locale} visit={b} refresh={loadVisits} />
                     <button
                       type="button"
                       disabled={cancelingId === b.id || offline}

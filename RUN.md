@@ -163,3 +163,21 @@ Migration 0008 adds the M5 tables and recognizes the synthetic Atlas fixtures on
 3. Create a synthetic visit summary or prescription using placeholder text only. Expand its version in History, read it and explicitly release after review. A draft amendment does not replace the released copy until separately reviewed. Withdraw the old document immediately if it should no longer be available. Withdrawal cannot recall copies already opened, saved or printed.
 4. In a separate browser profile use patientOne at /ar/visits. Open My documents, refresh and choose a released document to print. Private notes are never listed. Only verified self links are supported.
 5. On the doctor's Surgery tab choose a future date in Algiers time and enter preparation, procedure and cleanup durations in minutes. Demo D1, theatre 05, team A and kit A are synthetic resources, not practitioner credentials. Confirm and inspect the entire reserved window under History. Cancellation requires a reason and is available before preparation begins. The pilot uses a seeded roster, without a credentialing interface.
+
+## 12. Marketplace pilot (M6)
+Use synthetic accounts. Stop Node processes and keep PostgreSQL running. Switch to feature/m6-marketplace and run:
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+npm.cmd run db:migrate
+npm.cmd run dev
+```
+
+No reseed required. Use separate browser profiles for simultaneous sessions.
+
+1. In /en/admin an authenticated user submits Register a clinic. A user without memberships gets the form directly. The operator account reviews requests at the same URL. Enter a reason to approve or reject. The applicant refreshes and reopens the workspace. Approval creates an admin membership and room 01. Add an affiliated doctor, a published service and available hours before expecting marketplace search results.
+2. For a repeatable same-day demo with the default clock on January 4 at 09:00, use doctorD1 at Atlas. Create disjoint 14:00–15:00 and 16:00–17:00 hybrid shifts with 30-minute visits, capacity 2 and one walk-in place each. Adjust the date for other clocks. The reception picker groups hybrid walk-ins by shift and suggests the first reserved seat or the first free public seat.
+3. Have patientOne book 14:00. As patientTwo, open /ar/visits, search full slots and join the waitlist for 14:00. In patientOne's /en/visits choose Reschedule and confirm 16:00. patientTwo can now accept the 14:00 offer. Polling runs every 15 seconds or refresh manually. On a frozen fixture clock, time does not pass. Advance TEST_CLOCK_ISO and restart development servers to simulate expiry, or leave to pass the seat immediately.
+4. Enable reminders under Waitlist & reminders. Upcoming visits within 24 hours appear while My visits is open. No email, SMS or push delivery. Under Family, enter the other account's exact identifier, confirm consent and have that account accept. Either party can remove access. Only future confirmed times and clinic names are shared.
+5. In /fr/admin adminA can compare 7, 30 and 90 days of aggregate appointment activity. Periods end today in Algeria. Moved bookings are excluded. Cancelled visits are included in totals and separately counted.

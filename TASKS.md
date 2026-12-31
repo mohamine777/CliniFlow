@@ -7,7 +7,7 @@ Check a box only after implementation, verification and documentation. Run earli
 - [x] M3 • Live clinic. Waiting queue, priority review, doctor controls, paired TV, audio and reconnect. Test T10–T11. Demonstrate the full 10:30 scenario.
 - [x] M4 • Billing. Price snapshots, payments, reversals, daily totals, activity log and print. Test T12. Pilot demo ends here.
 - [x] M5 • Clinical expansion (synthetic pilot). Care grants, versioned notes, documents, specialty templates and surgery resource reservations. Test T13–T14. Require clinical review before use.
-- [ ] M6 • Marketplace operations. Clinic publication review, shift/hybrid modes, atomic rescheduling, opt-in waitlist, reminders, family delegation, aggregate metrics. Test T16 and role revocation.
+- [x] M6 • Marketplace operations. Clinic publication review, shift/hybrid modes, atomic rescheduling, opt-in waitlist, reminders, family delegation, aggregate metrics. Test T16 and role revocation.
 - [ ] M7 • Operational readiness. Rehearse offline recovery, privacy controls and restore. Complete RELEASE.md. Record separate approval before any live launch.
 
 ## Suggested scripts to implement

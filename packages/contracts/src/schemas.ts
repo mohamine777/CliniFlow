@@ -61,6 +61,7 @@ export const createShiftSchema = z
     endsAt: z.string().datetime({ offset: true }),
     durationMinutes: z.number().int().min(5).max(180),
     cap: z.number().int().min(1).max(200),
+    mode: z.enum(['timed_slot','hybrid','numbered_shift']).default('timed_slot'),
     weeks: z.number().int().min(1).max(12).default(1),
     replaceId: uuidSchema.optional(),
     reservedCount: z.number().int().min(0).max(100).default(0),
