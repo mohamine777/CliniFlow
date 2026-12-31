@@ -125,3 +125,9 @@
 ## Pre-M7 account review
 
 Added patient signup, role routing, clinic doctor provisioning, activation rotation, profile editing and scoped archival. Apply 0011_accounts.sql with db:migrate before starting the updated app. Synthetic data only. Lint, typecheck, production build, 6 unit tests and 18 PostgreSQL integration tests passed. Headless Chromium checked login widths at 360px in AR/FR/EN, Arabic registration and patient login, desktop admin creation, doctor activation and login, profile editing and removal. No Windows device validation or production rollout. Public signup has no contact verification. Production rollout requires abuse controls and identity verification review.
+
+## Algeria directory and clinic registration
+
+Shared list of 69 wilayas (JORADP 40, 3 June 2026) with Arabic and Latin names, numeric lookup, a searchable responsive directory dialog and validated clinic application selection. Existing clinic data left unchanged. No migration or seed required for this change. A wilaya may have no published results.
+
+Lint, typecheck, production build, 7 unit tests and 18 PostgreSQL tests passed. Chromium checked AR 360px, FR 1280px and EN 390px, all 69 choices, keyboard selection, numeric and bilingual lookup, and selection of 69. Synthetic Tissemsilt queries returned two results in each spelling.

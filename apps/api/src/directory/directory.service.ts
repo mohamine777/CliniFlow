@@ -1,6 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   ERROR_CODES,
+  WILAYAS,
+  findWilaya,
   type DirectoryItem,
   type DirectoryQuery,
   type PublicSlot,
@@ -15,7 +17,15 @@ export class DirectoryService {
   async search(query: DirectoryQuery): Promise<{
     items: DirectoryItem[];
     nextCursor: string | null;
-    filters: { wilayas: string[]; specialties: Array<{ code: string; labelAr: string; labelFr: string; labelEn: string }> };
+    filters: {
+      wilayas: string[];
+      specialties: Array<{
+        code: string;
+        labelAr: string;
+        labelFr: string;
+        labelEn: string;
+      }>;
+    };
   }> {
     const nowIso = this.db.clock.now().toISOString();
     const limit = query.limit ?? 20;
@@ -29,7 +39,9 @@ export class DirectoryService {
         label_ar: string;
         label_fr: string;
         label_en: string;
-      }>(`SELECT code, label_ar, label_fr, label_en FROM specialties ORDER BY code`);
+      }>(
+        `SELECT code, label_ar, label_fr, label_en FROM specialties ORDER BY code`,
+      );
 
       const params: unknown[] = [nowIso];
       const clauses: string[] = [
@@ -38,8 +50,15 @@ export class DirectoryService {
       ];
 
       if (query.wilaya) {
-        params.push(query.wilaya);
-        clauses.push(`LOWER(c.wilaya) = LOWER($${params.length})`);
+        const target = findWilaya(query.wilaya);
+        // Match legacy spellings without changing existing clinic addresses.
+        const variants = filtersRes.rows.filter((row) =>
+          target
+            ? findWilaya(row.wilaya) === target
+            : row.wilaya.toLowerCase() === query.wilaya?.toLowerCase(),
+        );
+        params.push(variants.map((row) => row.wilaya));
+        clauses.push(`c.wilaya = ANY($${params.length}::text[])`);
       }
       if (query.commune) {
         params.push(query.commune);
@@ -176,7 +195,7 @@ export class DirectoryService {
         items,
         nextCursor: null,
         filters: {
-          wilayas: filtersRes.rows.map((r) => r.wilaya),
+          wilayas: WILAYAS.map((w) => w.name),
           specialties: specRes.rows.map((s) => ({
             code: s.code,
             labelAr: s.label_ar,
@@ -264,7 +283,7 @@ export class DirectoryService {
          FROM shifts sh
          WHERE sh.clinic_id = $1 AND sh.affiliation_id = $2 AND NOT sh.closed AND sh.ends_at>$3
          ORDER BY local_date ASC`,
-        [aff.clinic_id, aff.affiliation_id,nowIso],
+        [aff.clinic_id, aff.affiliation_id, nowIso],
       );
 
       const params: unknown[] = [aff.clinic_id, aff.affiliation_id, nowIso];

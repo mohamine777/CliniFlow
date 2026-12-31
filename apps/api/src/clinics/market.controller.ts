@@ -1,3 +1,4 @@
+import { findWilaya } from '@cliniflow/contracts';
 import {
   Body,
   Controller,
@@ -94,7 +95,14 @@ export class MarketController implements OnModuleInit, OnModuleDestroy {
     if (req.auth!.isOperator) throw denied();
     const x = parseOrThrow(
       z
-        .object({ name: label, wilaya: label, commune: label, address: label })
+        .object({
+          name: label,
+          wilaya: label
+            .refine((v) => !!findWilaya(v))
+            .transform((v) => findWilaya(v)!.name),
+          commune: label,
+          address: label,
+        })
         .strict(),
       raw,
     );

@@ -1,4 +1,5 @@
 'use client';
+import { WILAYAS } from '@cliniflow/contracts';
 import { useEffect, useRef, useState } from 'react';
 import {
   Bell,
@@ -163,7 +164,24 @@ export function Registration({
               {['name', 'wilaya', 'commune', 'address'].map((k) => (
                 <label key={k}>
                   {labels[k]}
-                  <input name={k} minLength={2} maxLength={150} required />
+                  {k === 'wilaya' ? (
+                    <select name={k} defaultValue="" required>
+                      <option value="" disabled>
+                        {l(
+                          'Choisir une wilaya',
+                          'اختر الولاية',
+                          'Choose a wilaya',
+                        )}
+                      </option>
+                      {WILAYAS.map((w) => (
+                        <option key={w.code} value={w.name}>
+                          {w.code} · {locale === 'ar' ? w.ar : w.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input name={k} minLength={2} maxLength={150} required />
+                  )}
                 </label>
               ))}
             </div>

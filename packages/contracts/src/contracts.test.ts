@@ -1,3 +1,4 @@
+import { findWilaya, WILAYAS } from './wilayas.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -20,8 +21,10 @@ test('createBookingSchema rejects unrecognized fields (e.g., userId)', () => {
 
 test('loginSchema accepts valid credentials and rejects extra keys', () => {
   assert.equal(
-    loginSchema.safeParse({ identifier: 'patientOne', password: 'secret-value' })
-      .success,
+    loginSchema.safeParse({
+      identifier: 'patientOne',
+      password: 'secret-value',
+    }).success,
     true,
   );
   assert.equal(
@@ -56,4 +59,19 @@ test('all locales share identical translation keys and interpolate properly', ()
 test('formatDzd formats centimes cleanly', () => {
   assert.match(formatDzd(250000, 'en'), /2,500 DZD/);
   assert.match(formatDzd(250000, 'ar'), /دج/);
+});
+test('Wilayas resolve by official code, either language and loose spelling', () => {
+  assert.equal(WILAYAS.length, 69);
+  for (const w of WILAYAS)
+    for (const key of [w.code, w.name, w.ar]) assert.equal(findWilaya(key), w);
+  for (const [s, n] of Object.entries({
+    وهران: '31',
+    '٣٨': '38',
+    Bejaia: '06',
+    Boussaada: '68',
+    Aflou: '59',
+    'الابيض سيدي الشيخ': '69',
+  }))
+    assert.equal(findWilaya(s)?.code, n);
+  assert.equal(findWilaya('70'), undefined);
 });

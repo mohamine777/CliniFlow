@@ -1,4 +1,5 @@
 'use client';
+import { WilayaPicker } from './WilayaPicker';
 
 import { useRef, useCallback, useEffect, useState } from 'react';
 import {
@@ -171,19 +172,7 @@ export function DirectoryClient({ locale }: { locale: Locale }) {
             <MapPin size={17} aria-hidden />
             {t(locale, 'filterWilaya')}
           </label>
-          <select
-            id="filter-wilaya"
-            value={wilaya}
-            onChange={(e) => setWilaya(e.target.value)}
-            className="cf-input"
-          >
-            <option value="">{t(locale, 'allWilayas')}</option>
-            {(data?.filters.wilayas ?? []).map((w) => (
-              <option key={w} value={w}>
-                {w}
-              </option>
-            ))}
-          </select>
+          <WilayaPicker locale={locale} value={wilaya} onChange={setWilaya} />
         </div>
 
         <div>
