@@ -1,12 +1,32 @@
-# CliniFlow
+<p align="center">
+  <img src="docs/assets/cliniflow-banner.png" alt="CliniFlow — Connected clinic management" width="100%">
+</p>
 
-**A multilingual clinic management and appointment platform.**
+<h1 align="center">CliniFlow</h1>
 
-CliniFlow brings patient appointment discovery, reception operations, physician workflows, and clinic administration into one integrated web application. Designed with the Algerian healthcare context in mind, it combines a public doctor directory with independent, role-based clinic workspaces.
+<p align="center">
+  <strong>A multilingual clinic management and appointment platform.</strong><br>
+  Designed for the Algerian healthcare context.
+</p>
 
-**Release candidate 0017 · Emerald UI · Next.js · NestJS · PostgreSQL · TypeScript**
+<p align="center">
+  <img alt="Release candidate" src="https://img.shields.io/badge/Release-0017%20candidate-176B5B?style=flat-square">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-101010?style=flat-square&amp;logo=nextdotjs">
+  <img alt="NestJS" src="https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&amp;logo=nestjs">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&amp;logo=postgresql&amp;logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&amp;logo=docker&amp;logoColor=white">
+</p>
 
-[Overview](#overview) · [Features](#key-features) · [Architecture](#architecture) · [Getting started](#getting-started) · [Testing](#quality-and-verification) · [Security](#security-and-release-status)
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#interface-preview">Interface</a> ·
+  <a href="#key-features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#quality-and-verification">Testing</a> ·
+  <a href="#security-and-release-status">Security</a>
+</p>
 
 > [!IMPORTANT]
 > This is a **locally verified release candidate**, intended for development and synthetic-data staging. It is not a live healthcare service or a certified clinical system. Real infrastructure, recovery, privacy, and clinical release gates remain open. Do not enter real patient information.
@@ -16,6 +36,21 @@ CliniFlow brings patient appointment discovery, reception operations, physician 
 CliniFlow addresses the fragmented appointment journey by connecting four essential workflows: finding the right specialist, reserving an available visit, managing the clinic's waiting queue, and documenting the consultation and its payment.
 
 The application supports multiple clinics and specialties within a shared platform. Each clinic has a dedicated workspace, with access determined by the user's authenticated identity and clinic membership. The Emerald interface provides responsive layouts, light and dark themes, and localized navigation in Arabic (RTL), French, and English.
+
+## Interface preview
+
+The following Emerald UI design previews illustrate the French-language patient experience. They are approved interface references, not screenshots captured from a running deployment. Names, photos and appointment details are illustrative.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/doctor-directory.webp" alt="Emerald UI concept for the doctor directory" width="100%"></td>
+    <td width="50%"><img src="docs/assets/appointment-booking.webp" alt="Emerald UI concept for appointment booking" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Doctor discovery</strong><br>Location, specialty and availability filters.</td>
+    <td align="center"><strong>Appointment booking</strong><br>Doctor profile, schedule and visit summary.</td>
+  </tr>
+</table>
 
 ## Key features
 
