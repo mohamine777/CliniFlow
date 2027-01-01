@@ -19,6 +19,16 @@
 </p>
 
 <p align="center">
+  <a href="https://cliniflow-live-demo.mohamedamine-chelig.workers.dev/ar"><img alt="Launch CliniFlow Live Demo" src="https://img.shields.io/badge/Live%20Demo-Open%20CliniFlow-176B5B?style=for-the-badge&amp;logo=cloudflare&amp;logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="https://cliniflow-live-demo.mohamedamine-chelig.workers.dev/ar">العربية</a> · <a href="https://cliniflow-live-demo.mohamedamine-chelig.workers.dev/fr">Français</a> · <a href="https://cliniflow-live-demo.mohamedamine-chelig.workers.dev/en">English</a>
+</p>
+
+> **Live demo:** Explore the Emerald interface with fictional data and simulated patient, doctor, reception and administration workflows. The public Cloudflare demo is independent of the full-stack release candidate; it does not use the production database, real authentication, OTP or actual payments. Do not enter real patient information.
+
+<p align="center">
   <a href="#overview">Overview</a> ·
   <a href="#interface-preview">Interface</a> ·
   <a href="#key-features">Features</a> ·
