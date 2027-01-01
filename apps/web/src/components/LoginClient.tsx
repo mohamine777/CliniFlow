@@ -1,290 +1,230 @@
 'use client';
-import Link from 'next/link';
-import { Activation, words } from './Tickets';
 
-import { Waves } from './Waves';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { messages } from './ContactCode';
 import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  LockKeyhole,
+} from 'lucide-react';
 import { t, type Locale } from '@cliniflow/contracts';
 import { apiFetch, ApiClientError, type SessionInfo } from '@/lib/api';
 import { useAuth } from './AuthProvider';
+import { Activation } from './Tickets';
+import { Button, Input, Logo, MedicalIllustration, useToast } from './ui';
 
-export function LoginClient({
-  locale,
-  signup = false,
-}: {
-  locale: Locale;
-  signup?: boolean;
-}) {
-  const l = words(locale),
-    create = l(
-      'Créer un compte patient',
-      'إنشاء حساب مريض',
-      'Create patient account',
-    ),
-    [name, setName] = useState(''),
-    [confirm, setConfirm] = useState('');
+export function LoginClient({ locale }: { locale: Locale }) {
   const [visible, setVisible] = useState(false);
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const nextUrl = searchParams.get('next');
+  const [mode, setMode] = useState<'login' | 'activate'>('login');
   const { setSession } = useAuth();
+  const { notify } = useToast();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const copy = {
+    ar: {
+      asideTitle: 'بوابة صحية موحدة وآمنة',
+      asideBody:
+        'سجّل الدخول لحجز المواعيد، متابعة تذاكر QR، أو إدارة عيادتك المستقلة.',
+      p1: 'عزل كامل بين العيادات والمستخدمين',
+      p2: 'تأكيد فوري ضد الحجز المزدوج',
+      p3: 'تذاكر QR وطابور انتظار مباشر',
+      tabLogin: 'تسجيل الدخول',
+      tabActivate: 'تفعيل دعوة',
+      noAccount: 'ليس لديك حساب؟',
+      createAccount: 'إنشاء حساب مريض',
+      forgot: 'نسيت كلمة المرور؟',
+      showPw: 'إظهار كلمة المرور',
+    },
+    fr: {
+      asideTitle: 'Un espace santé unifié et sécurisé',
+      asideBody:
+        'Connectez-vous pour réserver, suivre vos billets QR ou gérer votre clinique.',
+      p1: 'Isolation stricte entre cliniques',
+      p2: 'Confirmation immédiate sans doublon',
+      p3: 'Billets QR et file d’attente directe',
+      tabLogin: 'Connexion',
+      tabActivate: 'Activer un code',
+      noAccount: 'Pas encore de compte ?',
+      createAccount: 'Créer un compte patient',
+      forgot: 'Mot de passe oublié ?',
+      showPw: 'Afficher le mot de passe',
+    },
+    en: {
+      asideTitle: 'One secure workspace for care',
+      asideBody:
+        'Sign in to book appointments, access QR tickets, or run your independent clinic.',
+      p1: 'Strict multi-clinic database isolation',
+      p2: 'Atomic double-booking protection',
+      p3: 'QR check-in & live waiting queue',
+      tabLogin: 'Sign in',
+      tabActivate: 'Activate invite',
+      noAccount: 'New to CliniFlow?',
+      createAccount: 'Create patient account',
+      forgot: 'Forgot password?',
+      showPw: 'Show password',
+    },
+  }[locale];
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      if (signup) {
-        if (confirm !== password) {
-          setError(
-            l(
-              'Mots de passe différents',
-              'كلمتا المرور غير متطابقتين',
-              'Passwords do not match',
-            ),
-          );
-          return;
-        }
-        await apiFetch('/signup', {
-          method: 'POST',
-          body: JSON.stringify({
-            identifier: identifier.trim(),
-            name,
-            password,
-            locale,
-          }),
-        });
-      }
       const data = await apiFetch<SessionInfo>('/sessions', {
         method: 'POST',
-        body: JSON.stringify({ identifier: identifier.trim(), password }),
+        body: JSON.stringify({ identifier, password }),
       });
       setSession(data);
-      const safeNext =
-        nextUrl &&
-        nextUrl.startsWith('/' + locale + '/') &&
-        !nextUrl.includes(String.fromCharCode(92))
-          ? nextUrl
-          : '/' +
-            locale +
-            (data.isOperator || data.memberships.length ? '/admin' : '/visits');
-      router.push(safeNext);
+      notify(t(locale, 'signedInAs') + ' ' + data.user.displayName, 'success');
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        setError(t(locale, 'loginFailed'));
-      } else {
-        setError(
-          err instanceof ApiClientError && err.status === 409
-            ? l('Identifiant déjà pris', 'اسم المستخدم محجوز', 'Username taken')
-            : err instanceof ApiClientError && err.status < 500
-              ? l('Vérifiez les champs', 'تحقق من الحقول', 'Check your details')
-              : t(locale, 'errorNetwork'),
-        );
-      }
+      const msg =
+        err instanceof ApiClientError && err.status === 429
+          ? { ar: 'محاولات دخول كثيرة. حاول مرة أخرى خلال 15 دقيقة.', fr: 'Trop de tentatives. Réessayez dans 15 minutes.', en: 'Too many sign-in attempts. Try again in 15 minutes.' }[locale]
+          : err instanceof ApiClientError && err.status === 401
+          ? t(locale, 'loginFailed')
+          : t(locale, 'errorNetwork');
+      setError(msg);
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="login-frame cf-card">
-      <aside className="welcome">
-        <Waves />
+    <div className="cf-auth-shell">
+      <aside className="cf-auth-aside">
         <div>
-          <h2>
+          <Logo href={`/${locale}`} inverted />
+          <div style={{ marginTop: 28 }}>
+            <h2>{copy.asideTitle}</h2>
+            <p>{copy.asideBody}</p>
+            <ul className="cf-auth-points">
+              <li>
+                <CheckCircle2 size={16} aria-hidden />
+                <span>{copy.p1}</span>
+              </li>
+              <li>
+                <CheckCircle2 size={16} aria-hidden />
+                <span>{copy.p2}</span>
+              </li>
+              <li>
+                <ShieldCheck size={16} aria-hidden />
+                <span>{copy.p3}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <MedicalIllustration variant="auth" />
+      </aside>
+
+      <div className="cf-auth-main">
+        <div className="emerald-auth-card-title">
+          <span className="emerald-auth-icon"><LockKeyhole size={20} aria-hidden/></span><h2>{copy.tabLogin}</h2>
+          <p className="cf-auth-sub emerald-login-note">
             {
               {
-                ar: 'كل مواعيدك في مكان واحد',
-                fr: 'Vos rendez-vous au même endroit',
-                en: 'Your visits in one place',
+                ar: 'للمرضى والطاقم. الحسابات السابقة تعمل ببيانات الدخول المعتادة.',
+                fr: 'Patients et personnel. Les comptes existants conservent leur accès habituel.',
+                en: 'Patients and staff can also use their existing sign-in details.',
               }[locale]
             }
-          </h2>
-          <p>{t(locale, 'visitsSubtitle')}</p>
-        </div>
-      </aside>
-      <div className="login-form space-y-5">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold">
-            {signup ? create : t(locale, 'loginTitle')}
-          </h1>
-          <p className="text-sm">
-            {signup
-              ? l(
-                  'Pour les patients uniquement',
-                  'التسجيل مخصص للمرضى فقط',
-                  'For patients only',
-                )
-              : l(
-                  'Patients et personnel utilisent le même formulaire.',
-                  'للمريض والمدير والطاقم. نفتح لك الصفحة المناسبة لحسابك.',
-                  'Patients and staff sign in here. Your account determines your dashboard.',
-                )}
           </p>
         </div>
-        <Link
-          className="cf-btn-secondary w-full"
-          href={
-            '/' +
-            locale +
-            (signup ? '/login' : '/signup') +
-            (nextUrl ? '?next=' + encodeURIComponent(nextUrl) : '')
-          }
-        >
-          {signup ? t(locale, 'navLogin') : create}
-        </Link>
-        {!signup && process.env.NODE_ENV === 'development' && (
-          <div className="text-sm space-y-1">
-            <p>
-              {l(
-                'Démo locale · mot de passe dans .env',
-                'تجربة محلية · كلمة المرور في ملف ‎.env',
-                'Local demo · password in .env',
-              )}
-            </p>
-            <div className="flex gap-2">
-              {(
-                [
-                  ['patientOne', l('Patient', 'مريض', 'Patient')],
-                  ['adminA', l('Admin', 'مدير', 'Admin')],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="cf-btn-secondary"
-                  onClick={() => {
-                    setIdentifier(id);
-                    setPassword('');
-                  }}
-                >
-                  {label} · {id}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {error && (
-          <div
-            role="alert"
-            className="p-3 rounded-xl bg-[var(--cf-danger-soft)] text-[var(--cf-danger)] text-sm font-semibold"
+
+        <div className="cf-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'login'}
+            className={`cf-tab${mode === 'login' ? ' is-active' : ''}`}
+            onClick={() => setMode('login')}
           >
-            {error}
-          </div>
-        )}
+            {copy.tabLogin}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'activate'}
+            className={`cf-tab${mode === 'activate' ? ' is-active' : ''}`}
+            onClick={() => setMode('activate')}
+          >
+            {copy.tabActivate}
+          </button>
+        </div>
 
-        <form onSubmit={onSubmit} className="space-y-4">
-          {signup && (
-            <label className="block">
-              {l('Nom complet', 'الاسم الكامل', 'Full name')}
-              <input
-                className="cf-input"
-                autoComplete="name"
-                id="signup-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+        {mode === 'login' ? (
+          <>
+            {error && (
+              <div role="alert" className="cf-alert cf-alert-error">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={onSubmit} style={{ display: 'grid', gap: 16 }}>
+              <Input
+                id="login-identifier"
+                label={messages(locale).contact}
+                type="text"
+                autoComplete="username"
                 required
-                minLength={2}
-                maxLength={100}
+                dir="ltr"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                autoCapitalize="none"
+                spellCheck={false}
               />
-            </label>
-          )}
-          <div>
-            <label
-              htmlFor="login-identifier"
-              className="block text-sm font-semibold mb-1"
-            >
-              {l('Identifiant', 'اسم المستخدم', 'Username')}{' '}
-              {signup && <bdi dir="ltr">3–60 · A–Z a–z 0–9 . _ -</bdi>}
-            </label>
-            <input
-              id="login-identifier"
-              type="text"
-              autoComplete="username"
-              required
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              className="cf-input"
-              dir="ltr"
-              pattern={signup ? String.raw`[a-zA-Z0-9._\-]{3,60}` : undefined}
-            />
-          </div>
 
-          <div>
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-semibold mb-1"
-            >
-              {t(locale, 'loginPassword')} {signup && '(12–128)'}
-            </label>
-            <div className="password">
-              <input
+              <Input
                 id="login-password"
+                label={t(locale, 'loginPassword')}
                 type={visible ? 'text' : 'password'}
-                autoComplete={signup ? 'new-password' : 'current-password'}
-                minLength={signup ? 12 : undefined}
-                maxLength={128}
+                autoComplete="current-password"
                 required
+                dir="ltr"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="cf-input"
-              />
-              <button
-                type="button"
-                aria-label={
-                  {
-                    ar: 'إظهار كلمة المرور',
-                    fr: 'Afficher le mot de passe',
-                    en: 'Show password',
-                  }[locale]
+                endAdornment={
+                  <button
+                    type="button"
+                    className="cf-icon-btn"
+                    style={{ border: 0, background: 'transparent' }}
+                    aria-label={copy.showPw}
+                    aria-pressed={visible}
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
                 }
-                aria-pressed={visible}
-                onClick={() => setVisible(!visible)}
-              >
-                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </div>
-
-          {signup && (
-            <label className="block">
-              {l(
-                'Confirmer le mot de passe',
-                'تأكيد كلمة المرور',
-                'Confirm password',
-              )}
-              <input
-                className="cf-input"
-                id="signup-confirm"
-                required
-                type="password"
-                autoComplete="new-password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
               />
-            </label>
-          )}
-          <button
-            type="submit"
-            disabled={submitting}
-            className="cf-btn-primary w-full"
-          >
-            {submitting
-              ? t(locale, 'loginSubmitting')
-              : signup
-                ? create
-                : t(locale, 'loginSubmit')}
-            <ArrowRight size={18} className="forward" aria-hidden />
-          </button>
-        </form>
-        {!signup && <Activation locale={locale} />}
+
+              <Button type="submit" size="lg" fullWidth loading={submitting}>
+                <span>
+                  {submitting
+                    ? t(locale, 'loginSubmitting')
+                    : t(locale, 'loginSubmit')}
+                </span>
+                <ArrowRight size={17} className="cf-flip-rtl" aria-hidden />
+              </Button>
+            </form>
+
+            <div className="cf-auth-links">
+              <span>
+                {copy.noAccount}{' '}
+                <Link href={`/${locale}/register`}>{copy.createAccount}</Link>
+              </span>
+              <Link href={`/${locale}/forgot-password`}>{copy.forgot}</Link>
+            </div>
+          </>
+        ) : (
+          <Activation locale={locale} />
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,582 @@
+waiting for server to start.... done
+server started
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 audit:full
+> node tests/audit/run-full.mjs
+
+
+===== production build =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 build
+> npm --workspace=@cliniflow/contracts run build && npm --workspace=@cliniflow/db run build && npm --workspace=@cliniflow/api run build && npm --workspace=@cliniflow/web run build
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/db@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/web@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 2.1s
+   Linting and checking validity of types ...
+
+ ⚠ The Next.js plugin was not detected in your ESLint configuration. See https://nextjs.org/docs/app/api-reference/config/eslint#migrating-existing-config
+   Collecting page data ...
+   Generating static pages (0/5) ...
+   Generating static pages (1/5) 
+   Generating static pages (2/5) 
+   Generating static pages (3/5) 
+ ✓ Generating static pages (5/5)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                      122 B         103 kB
+├ ○ /_not-found                            986 B         104 kB
+├ ƒ /[lang]                              8.26 kB         150 kB
+├ ƒ /[lang]/admin                        11.4 kB         175 kB
+├ ƒ /[lang]/affiliations/[id]            4.42 kB         163 kB
+├ ƒ /[lang]/forgot-password                133 B         159 kB
+├ ƒ /[lang]/login                          134 B         159 kB
+├ ƒ /[lang]/register                       133 B         159 kB
+├ ƒ /[lang]/visits                       4.41 kB         168 kB
+├ ○ /icon.svg                                0 B            0 B
+└ ƒ /tv/[lang]                           4.27 kB         107 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/18-82ef1e77762519df.js        46.6 kB
+  ├ chunks/87c73c54-24122e7b92478d00.js  54.2 kB
+  └ other shared chunks (total)          1.96 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+===== production build EXIT 0 =====
+
+===== lint =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 lint
+> eslint packages apps tests --max-warnings=0
+
+===== lint EXIT 0 =====
+
+===== typecheck =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 typecheck
+> npm --workspace=@cliniflow/contracts run typecheck && npm --workspace=@cliniflow/db run typecheck && npm --workspace=@cliniflow/api run typecheck && npm --workspace=@cliniflow/web run typecheck && npm --workspace=@cliniflow/tests-e2e run typecheck
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/db@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/web@0.1.0 typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/tests-e2e@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+===== typecheck EXIT 0 =====
+
+===== unit tests =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 test
+> npm --workspace=@cliniflow/contracts run test && npm --workspace=@cliniflow/api run test
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 test
+> node --test dist/contracts.test.js
+
+✔ createBookingSchema rejects unrecognized fields (e.g., userId) (1.111148ms)
+✔ loginSchema accepts valid credentials and rejects extra keys (0.20088ms)
+✔ all locales share identical translation keys and interpolate properly (0.591262ms)
+✔ formatDzd formats centimes cleanly (9.277012ms)
+✔ ALGERIA_WILAYAS includes all 69 official wilayas with trilingual labels (1.536212ms)
+✔ OTP contacts use canonical email and Algerian mobile formats (0.357693ms)
+✔ OTP and password reset are email-only in every locale (0.480077ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92.155893
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 test
+> node --test dist/api.unit.test.js
+
+✔ scrypt password hashing verifies matching password and rejects wrong password (76.185674ms)
+✔ clock adapter honors TEST_CLOCK_ISO in test mode and ignores it in production (0.926402ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 165.656465
+===== unit tests EXIT 0 =====
+
+===== SEC-03 static migration password check =====
+✔ SEC-03: 0002 does not contain a hardcoded password literal for database roles (5.579856ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68.570552
+===== SEC-03 static migration password check EXIT 0 =====
+
+===== original acceptance suite T01-T06 =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 test:e2e
+> npm --workspace=@cliniflow/tests-e2e run test
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/tests-e2e@0.1.0 test
+> tsc -p tsconfig.json && node --test --test-concurrency=1 dist/acceptance.test.js
+
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T01: idempotent double seed, health reports non-owner role, login/logout revokes cookie (1176.654867ms)
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T02: strict tenant isolation across clinics, pooled connection reuse, and operator denial (389.022406ms)
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T03: directory filter shows Tissemsilt cardio 10:30 only (2,500 DZD) and hides unpublished Clinic B (264.353992ms)
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T04: concurrent booking for the last seat yields exactly one 201 (C-024) and one 409 SLOT_TAKEN (413.052471ms)
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T05: idempotent booking replay, unauthorized cancel denied, double cancel blocked, slot reopens once (338.796541ms)
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T06: cross-clinic D1 overlap rejected without leaking Clinic A; adjacent time permitted; DB exclusion enforced (352.972373ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3361.311848
+===== original acceptance suite T01-T06 EXIT 0 =====
+
+===== clean DB for review integration and browser =====
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+===== clean DB for review integration and browser EXIT 0 =====
+
+===== dashboard integration review =====
+ADMIN: role scope, edit doctor, revoke session, delete PASS
+SECRETARY: direct account, OTP verification and password recovery (mock mail) PASS
+DOCTOR/TV: QR arrival, queue, priority, consultation, draft/version, prescription, completion, payment, rating, surgery PASS
+PATIENT: full-shift reschedule, old QR invalidation, family isolation, paid cancellation, historical bookings, SQL privacy PASS
+===== dashboard integration review EXIT 0 =====
+
+===== reminder worker (mock mail) =====
+GMAIL reminder worker (mock): single delivery, no medical data, duplicate suppressed PASS
+===== reminder worker (mock mail) EXIT 0 =====
+
+===== schedule review =====
+Schedule creation, reserved walk-ins, break, cross-clinic collision, replacement, closure PASS
+===== schedule review EXIT 0 =====
+
+===== 12 role-language browser review =====
+Admin FR: create/edit/delete doctor, billing page PASS
+Doctor AR: profile, photo upload, prescription printing, surgery cancellation, theme PASS
+Reception EN: patient file + account forms, finance page, clinical access hidden PASS
+Patient EN mobile: family, reschedule in full shift, dark mode and no overflow PASS
+ar all four roles and theme PASS
+fr all four roles and theme PASS
+en all four roles and theme PASS
+===== 12 role-language browser review EXIT 0 =====
+
+===== Emerald UI and public doctor photo =====
+ar: directory, public profile, booking, all auth routes, recovery-card login, patient columns, responsive UI PASS
+FR confirmed appointment: real QR issuance, print dialog, direct reschedule selection PASS
+fr: directory, public profile, booking, all auth routes, recovery-card login, patient columns, responsive UI PASS
+en: directory, public profile, booking, all auth routes, recovery-card login, patient columns, responsive UI PASS
+Doctor photo: replacement persisted, actual public image in all languages, removal persisted and initials restored PASS
+===== Emerald UI and public doctor photo EXIT 0 =====
+
+===== Emerald email OTP signup and recovery in 3 languages =====
+fr: UI registration (email OTP + phone + password confirmation), email OTP reset, phone login and session navigation PASS
+ar: UI registration (email OTP + phone + password confirmation), email OTP reset, phone login and session navigation PASS
+en: UI registration (email OTP + phone + password confirmation), email OTP reset, phone login and session navigation PASS
+===== Emerald email OTP signup and recovery in 3 languages EXIT 0 =====
+
+===== SEC-04 browser login next redirects =====
+test_absolute_url (__main__.RedirectTests.test_absolute_url) ... SEC-04 target: 'https://example.invalid/' observed path: '/fr/visits' external attempts: 0
+ok
+test_admin (__main__.RedirectTests.test_admin) ... SEC-04 target: '/fr/admin' observed path: '/fr/admin' external attempts: 0
+ok
+test_affiliation (__main__.RedirectTests.test_affiliation) ... SEC-04 target: '/fr/affiliations/31000000-0000-4000-8000-000000000001?date=2027-01-05' observed path: '/fr/affiliations/31000000-0000-4000-8000-000000000001?date=2027-01-05' external attempts: 0
+ok
+test_arabic_next (__main__.RedirectTests.test_arabic_next) ... SEC-04 target: '/ar/visits?audit=1' observed path: '/ar/visits?audit=1' external attempts: 0
+ok
+test_backslash (__main__.RedirectTests.test_backslash) ... SEC-04 target: '/fr/affiliations/\\example.invalid' observed path: '/fr/visits' external attempts: 0
+ok
+test_control (__main__.RedirectTests.test_control) ... SEC-04 target: '/fr/visits\n' observed path: '/fr/visits' external attempts: 0
+ok
+test_double_encoded_traversal (__main__.RedirectTests.test_double_encoded_traversal) ... SEC-04 target: '/fr/affiliations/%252e%252e' observed path: '/fr/visits' external attempts: 0
+ok
+test_encoded_slash (__main__.RedirectTests.test_encoded_slash) ... SEC-04 target: '/fr/affiliations/%2f%2fexample.invalid' observed path: '/fr/visits' external attempts: 0
+ok
+test_english_next (__main__.RedirectTests.test_english_next) ... SEC-04 target: '/en/visits?audit=1' observed path: '/en/visits?audit=1' external attempts: 0
+ok
+test_invalid_affiliation (__main__.RedirectTests.test_invalid_affiliation) ... SEC-04 target: '/fr/affiliations/not-a-uuid' observed path: '/fr/visits' external attempts: 0
+ok
+test_javascript (__main__.RedirectTests.test_javascript) ... SEC-04 target: 'javascript:void(0)' observed path: '/fr/visits' external attempts: 0
+ok
+test_local_next (__main__.RedirectTests.test_local_next) ... SEC-04 target: '/fr/visits?audit=1' observed path: '/fr/visits?audit=1' external attempts: 0
+ok
+test_prefix_confusion (__main__.RedirectTests.test_prefix_confusion) ... SEC-04 target: '/fr/visits-extra' observed path: '/fr/visits' external attempts: 0
+ok
+test_protocol_relative (__main__.RedirectTests.test_protocol_relative) ... SEC-04 target: '//example.invalid/' observed path: '/fr/visits' external attempts: 0
+ok
+test_raw_traversal (__main__.RedirectTests.test_raw_traversal) ... SEC-04 target: '/fr/affiliations/../admin' observed path: '/fr/visits' external attempts: 0
+ok
+test_traversal_normalization (__main__.RedirectTests.test_traversal_normalization) ... SEC-04 target: '/fr/affiliations/%2e%2e' observed path: '/fr/visits' external attempts: 0
+ok
+test_wrong_locale (__main__.RedirectTests.test_wrong_locale) ... SEC-04 target: '/en/visits' observed path: '/fr/visits' external attempts: 0
+ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 24.677s
+
+OK
+===== SEC-04 browser login next redirects EXIT 0 =====
+
+===== clean DB for targeted audit and security =====
+Reset isolated test database: cliniflow_production_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+===== clean DB for targeted audit and security EXIT 0 =====
+
+===== AUD-01 to AUD-04 targeted audit =====
+AUD-01 secretary create/edit/delete: database rows removed, sessions revoked, clinic authorization PASS
+AUD-02 50 specialties in API/DB with AR/FR/EN labels PASS
+AUD-03 secretary reschedule + patient cancellation: slot/revision persisted, unauthorized cancel denied, capacity released PASS
+AUD-04 ar signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+AUD-04 fr signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+AUD-04 en signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+===== AUD-01 to AUD-04 targeted audit EXIT 0 =====
+
+===== DEL-01 doctor account deletion and historical preservation =====
+DEL-01a role, other clinic, confirmation, password, CSRF and shared doctor protections: PASS
+DEL-01b future schedule and nonterminal visit block deletion; canceled visit retained: PASS
+DEL-01c outstanding surgery alone blocks deletion; cancellation releases it: PASS
+DEL-01d DB account, credentials, roles, profile/photo, sessions, OTP and request keys removed; patient and financial records unchanged: PASS
+DEL-01e both sessions and old credentials rejected; public profile and appointment availability removed; repeated deletion rejected: PASS
+✔ DEL-01: authorized doctor account deletion, dependent records, revocation and safety guards (1015.011544ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1107.84605
+===== DEL-01 doctor account deletion and historical preservation EXIT 0 =====
+
+===== SEC-01 SEC-02 SEC-03b =====
+SEC-01a concurrent alias HTTP statuses: 401,401,429,401,429,401,401,429,401,401,429,401
+SEC-01a no forbidden sessions, stored count=8, expiry and success reset verified
+✔ SEC-01a: parallel login failures share durable email/phone account budget; correct password locked, expiry and success reset (408.560085ms)
+SEC-01b unknown email case aliases: 8 x 401 then 429; no session
+✔ SEC-01b: non-existent account also limited, canonical email shares budget (279.689897ms)
+SEC-02 other doctor HTTP: 404 shift rows before/after: 0 0
+SEC-02 own doctor HTTP: 201
+✔ SEC-02: physician cannot create shifts for a different physician; no DB change (54.869914ms)
+SEC-03b role: cliniflow_app superuser: false bypass RLS: false
+SEC-03b wrong DB password rejected
+✔ SEC-03b: application authenticates with configured password and limited role (13.004019ms)
+SEC-01c 120 separate identifiers, 121st HTTP 429 despite spoofed forwarding header; expiry restores login
+✔ SEC-01c: source budget limits password spraying and ignores spoofed forwarding headers (3879.149687ms)
+SEC-01d RLS denies access to counters outside auth context
+✔ SEC-01d: throttle rows hidden from non-auth application contexts (12.773438ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4736.972046
+===== SEC-01 SEC-02 SEC-03b EXIT 0 =====
+
+===== PROD-01 to PROD-10 production-mode rehearsal =====
+PROD-01 production environment shape: 14 invalid configurations refused
+PROD-02 reset and demo seed refused before any database write
+✔ PROD-01: production configuration rejects HTTP, weak secrets, test settings, role and insecure cookie (6.929008ms)
+✔ PROD-02: seed/reset forbidden under NODE_ENV=production (0.772032ms)
+PROD-03 production startup rejected demo fixture DB
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+Database schema is already up to date.
+PROD-04 concurrent migrations serialized; 18 applied, no seed, ledger/schema writes denied to runtime
+PROD-05 direct spoof blocked; sanitized production health; no-store/security headers; readiness 503 on absent schema, liveness 200, recovery 200
+PROD-06 separate real peer-source budgets behind trusted TLS test gateway; spoofed header ignored
+PROD-07 OTP signup via mock Gmail and actual TLS; __Host/Secure/HttpOnly/SameSite cookie; hostile-origin mutation denied
+PROD-08 verified user promoted by offline owner only, old session revoked, one approved clinic/room/resource/admin/audit, new doctor creation works
+PROD-09 structured HTTP monitoring without password, tokens, email or query values
+PROD-10 graceful production shutdown completed
+✔ PROD-03–08: clean-schema production HTTPS gateway, readiness, proxy, cookies, OTP, clinic provisioning and safe logs (1648.872864ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1787.552117
+===== PROD-01 to PROD-10 production-mode rehearsal EXIT 0 =====
+
+===== SUITE COMMAND SUMMARY =====
+production build: PASS
+lint: PASS
+typecheck: PASS
+unit tests: PASS
+SEC-03 static migration password check: PASS
+original acceptance suite T01-T06: PASS
+clean DB for review integration and browser: PASS
+dashboard integration review: PASS
+reminder worker (mock mail): PASS
+schedule review: PASS
+12 role-language browser review: PASS
+Emerald UI and public doctor photo: PASS
+Emerald email OTP signup and recovery in 3 languages: PASS
+SEC-04 browser login next redirects: PASS
+clean DB for targeted audit and security: PASS
+AUD-01 to AUD-04 targeted audit: PASS
+DEL-01 doctor account deletion and historical preservation: PASS
+SEC-01 SEC-02 SEC-03b: PASS
+PROD-01 to PROD-10 production-mode rehearsal: PASS
+Commands: 19 passed: 19 failed: 0 skipped: 0
+waiting for server to shut down.... done
+server stopped

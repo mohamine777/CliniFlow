@@ -65,26 +65,17 @@ export class ClinicsService {
           throw new ApiException(HttpStatus.NOT_FOUND, ERROR_CODES.NOT_FOUND);
         }
 
-        const countRes = await client.query<{ cnt: number }>(
-          `SELECT COUNT(*)::int AS cnt FROM patients WHERE clinic_id = $1`,
-          [clinicId],
-        );
-        const apptsRes = await client.query<{ cnt: number }>(
-          `SELECT COUNT(*)::int AS cnt FROM appointments WHERE clinic_id = $1 AND status = 'confirmed'`,
-          [clinicId],
-        );
-
-        // Only operational information, scoped to the active clinic and practitioner.
-        const ownSchedule =
-          membership.roles.includes('doctor') &&
-          !membership.roles.includes('clinic_admin') &&
-          !membership.roles.includes('secretary');
+        const ownSchedule = membership.roles.includes('doctor') &&
+          !membership.roles.includes('clinic_admin') && !membership.roles.includes('secretary');
+        const countRes=await client.query<{cnt:number}>(`SELECT COUNT(*)::int AS cnt FROM patients p WHERE p.clinic_id=$1 AND ($2::uuid IS NULL OR EXISTS(SELECT FROM appointments a JOIN shifts sh ON sh.id=a.shift_id JOIN affiliations f ON f.id=sh.affiliation_id JOIN practitioners d ON d.id=f.practitioner_id WHERE a.clinic_id=p.clinic_id AND a.patient_id=p.id AND d.user_id=$2 AND a.status NOT IN ('canceled','moved')))`,[clinicId,ownSchedule?session.userId:null]);
+        const apptsRes=await client.query<{cnt:number}>(`SELECT COUNT(*)::int AS cnt FROM appointments a JOIN shifts sh ON sh.id=a.shift_id JOIN affiliations f ON f.id=sh.affiliation_id JOIN practitioners p ON p.id=f.practitioner_id WHERE a.clinic_id=$1 AND a.status='confirmed' AND a.starts_at>=$2 AND ($3::uuid IS NULL OR p.user_id=$3)`,[clinicId,this.db.clock.now(),ownSchedule?session.userId:null]);
+        // Overview and counts follow the same practitioner scope.
         const upcoming = await client.query<{
           start: Date;
           practitioner: string;
           room: string;
         }>(
-          `SELECT a.starts_at AS start, coalesce(f.public_name,p.display_name) AS practitioner, r.code AS room
+          `SELECT a.starts_at AS start, p.display_name AS practitioner, r.code AS room
              FROM appointments a
              JOIN shifts s ON (s.clinic_id, s.id) = (a.clinic_id, a.shift_id)
              JOIN rooms r ON (r.clinic_id, r.id) = (s.clinic_id, s.room_id)
@@ -124,11 +115,12 @@ export class ClinicsService {
     patientId: string,
   ) {
     // Platform operator has NO default clinical/patient access (T02)
-    this.requireMembership(session, clinicId, [
+    const membership=this.requireMembership(session, clinicId, [
       'clinic_admin',
       'secretary',
       'doctor',
     ]);
+    const ownOnly=!membership.roles.some(r=>r==='clinic_admin'||r==='secretary');
 
     return this.db.withTx(
       { roleContext: 'staff', userId: session.userId, clinicId },
@@ -141,8 +133,8 @@ export class ClinicsService {
         }>(
           `SELECT id, clinic_id, local_number, full_name
            FROM patients
-           WHERE id = $1 AND clinic_id = $2`,
-          [patientId, clinicId],
+           WHERE id = $1 AND clinic_id = $2 AND (NOT $3::boolean OR EXISTS(SELECT FROM appointments a JOIN shifts sh ON sh.id=a.shift_id JOIN affiliations f ON f.id=sh.affiliation_id JOIN practitioners p ON p.id=f.practitioner_id WHERE a.patient_id=patients.id AND a.clinic_id=patients.clinic_id AND p.user_id=$4 AND a.status IN ('confirmed','waiting','called','consulting','completed')))`,
+          [patientId, clinicId, ownOnly,session.userId],
         );
         const patient = res.rows[0];
         if (!patient) {
@@ -250,7 +242,7 @@ export class ClinicsService {
            WHERE a.id=$1 AND a.clinic_id=$2 AND a.published AND ($3::uuid IS NULL OR p.user_id=$3)
            AND ($4::timestamptz AT TIME ZONE c.time_zone)::date::text=$5
            AND (($6::timestamptz-interval '1 millisecond') AT TIME ZONE c.time_zone)::date::text=$5
-           AND EXISTS(SELECT FROM rooms WHERE id=$7 AND clinic_id=$2 AND active)`,
+           AND EXISTS(SELECT FROM rooms WHERE id=$7 AND clinic_id=$2 AND active) FOR SHARE OF a`,
             [
               input.affiliationId,
               clinicId,
@@ -293,7 +285,7 @@ export class ClinicsService {
              starts_at, ends_at, duration_min, cap, reserved_count, mode, version
            ) VALUES (
              $1, $2, $3, $4, $5::date, $6,
-             $7::timestamptz, $8::timestamptz, $9, $10, $11, $12, 1
+             $7::timestamptz, $8::timestamptz, $9, $10, $11, 'timed_slot', 1
            )`,
             [
               shiftId,
@@ -306,7 +298,7 @@ export class ClinicsService {
               input.endsAt,
               input.durationMinutes,
               input.cap,
-              input.reservedCount,input.mode,
+              input.reservedCount,
             ],
           );
 

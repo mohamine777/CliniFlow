@@ -2,48 +2,48 @@ import 'reflect-metadata';
 import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
-import type { Request, Response, NextFunction } from 'express';
 import { AppModule } from './app.module.js';
 import { ApiExceptionFilter } from './common/http-exception.filter.js';
+import { productionHttp } from './common/production-http.js';
+import { DbService } from './db/db.service.js';
 import { getEnv } from './env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+if (process.env.NODE_ENV !== 'production') dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 async function bootstrap(): Promise<void> {
   const env = getEnv();
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn', 'log'],
+    abortOnError: false,
   });
-
-  app.use(cookieParser());
-  app.use((req: Request & { requestId?: string }, res: Response, next: NextFunction) => {
-    // Never label logs or responses with caller-controlled data.
-    const reqId = randomUUID();
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    req.requestId = reqId;
-    res.setHeader('x-request-id', reqId);
-    next();
-  });
-
-  app.enableCors({
-    origin: env.WEB_ORIGIN,
-    credentials: true,
-    allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key', 'X-Request-Id'],
-  });
-
-  app.useGlobalFilters(new ApiExceptionFilter());
-
-  await app.listen(env.API_PORT, '127.0.0.1');
-  console.log(`CliniFlow API listening on http://127.0.0.1:${env.API_PORT}`);
+  try {
+    app.disable('x-powered-by');
+    // Only an explicit, single, trusted ingress can supply a client IP.
+    app.set('trust proxy', env.NODE_ENV === 'production' ? env.TRUSTED_PROXY_IP! : false);
+    app.use(productionHttp(env));
+    app.use(cookieParser());
+    app.enableCors({
+      origin: env.WEB_ORIGIN,
+      credentials: true,
+      allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key', 'X-Request-Id'],
+    });
+    app.useGlobalFilters(new ApiExceptionFilter());
+    app.enableShutdownHooks();
+    await app.get(DbService).assertReady();
+    await app.listen(env.API_PORT, env.API_HOST);
+    console.log('CliniFlow API listening on configured address.');
+  } catch (err) {
+    await app.close();
+    throw err;
+  }
 }
 
 bootstrap().catch(() => {
-  console.error('Failed to start CliniFlow API');
+  // Do not log exception objects (database URLs, passwords or SQL can be embedded).
+  console.error('CliniFlow API startup refused. Check configuration, restricted database role, migration status and production fixture policy.');
   process.exit(1);
 });

@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+PROD-14 production-only dependency runtime: NestJS ready; Next.js AR/FR/EN pages and headers served
+waiting for server to shut down.... done
+server stopped

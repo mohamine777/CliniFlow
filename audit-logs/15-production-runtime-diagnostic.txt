@@ -1,0 +1,50 @@
+waiting for server to start.... done
+server started
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Applied migration: 0017_production_readiness.sql
+node:internal/modules/package_json_reader:331
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'tests' imported from /workspace/scratch/9d5d98d7d2f8/production-runtime/CliniFlow/
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:331:9)
+    at packageResolve (node:internal/modules/esm/resolve:784:25)
+    at moduleResolve (node:internal/modules/esm/resolve:873:18)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at node:internal/modules/esm/loader:636:32 {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v24.24.0
+file:///workspace/scratch/9d5d98d7d2f8/production-runtime/CliniFlow/tests/audit/production-runtime-smoke.mjs:22
+  if(p.exitCode!==null||p.signalCode!==null)throw Error('Runtime process exited');
+                                                  ^
+
+Error: Runtime process exited
+    at get (file:///workspace/scratch/9d5d98d7d2f8/production-runtime/CliniFlow/tests/audit/production-runtime-smoke.mjs:22:51)
+    at async file:///workspace/scratch/9d5d98d7d2f8/production-runtime/CliniFlow/tests/audit/production-runtime-smoke.mjs:31:26
+
+Node.js v24.24.0
+waiting for server to shut down.... done
+server stopped

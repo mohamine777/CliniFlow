@@ -173,7 +173,7 @@ export class LiveController {
     return this.db.withTx(ctx, async (c) => {
       const doctors = (
         await c.query(
-          `SELECT f.id,coalesce(f.public_name,p.display_name) AS name,p.user_id=$2 AS mine,f.duty FROM affiliations f JOIN practitioners p ON p.id=f.practitioner_id WHERE f.clinic_id=$1 AND f.published ORDER BY coalesce(f.public_name,p.display_name)`,
+          `SELECT f.id,p.display_name AS name,p.user_id=$2 AS mine,f.duty FROM affiliations f JOIN practitioners p ON p.id=f.practitioner_id WHERE f.clinic_id=$1 AND f.published ORDER BY p.display_name`,
           [clinic, ctx.userId],
         )
       ).rows;

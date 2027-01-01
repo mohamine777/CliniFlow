@@ -1,13 +1,22 @@
 'use client';
-import { Ticket } from './Tickets';
 
 import { useRef, useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CalendarDays, Clock3, Sun, Sunset } from 'lucide-react';
-import { Avatar } from './Avatar';
+import {
+  ArrowLeft,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  Languages,
+  MapPin,
+  Sun,
+  Sunset,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   formatDzd,
+  getWilayaLabel,
   t,
   type BookingResponse,
   type DirectoryItem,
@@ -23,6 +32,10 @@ import {
   newIdempotencyKey,
 } from '@/lib/api';
 import { useAuth } from './AuthProvider';
+import { words } from './Care';
+import { Avatar } from './Avatar';
+import { Ticket } from './Tickets';
+import { Button, Calendar, Skeleton, useToast } from './ui';
 
 interface SlotsPayload {
   affiliation: DirectoryItem;
@@ -43,10 +56,17 @@ export function BookingClient({
     const value = searchParams.get(key);
     if (value) backParams.set(key, value);
   }
-  const backHref =
-    '/' + locale + (backParams.size ? '?' + backParams.toString() : '');
+  const backHref = `/${locale}${backParams.size ? `?${backParams.toString()}` : ''}`;
   const initialDate = searchParams.get('date') ?? '';
   const { session, offline } = useAuth();
+  const { notify } = useToast();
+  const w=words(locale);
+  const [family,setFamily]=useState<{id:string;name:string}[]>([]);
+  const [familyId,setFamilyId]=useState('');
+  const [publicProfile,setPublicProfile]=useState<{photo?:string;bio?:string;qualifications?:string;ratings?:{doctorAverage:number|null;doctorCount:number;clinicAverage:number|null;clinicCount:number}}|null>(null);
+  useEffect(()=>{setFamily([]);setFamilyId('');if(session)apiFetch<{id:string;name:string}[]>('/me/care/family').then(setFamily).catch(()=>{/* Optional data can be unavailable. */})},[session?.user.id]);
+  useEffect(()=>{apiFetch<typeof publicProfile>('/care/profile/'+affiliationId).then(setPublicProfile).catch(()=>{/* Optional data can be unavailable. */})},[affiliationId]);
+
 
   const [payload, setPayload] = useState<SlotsPayload | null>(null);
   const [selectedDate, setSelectedDate] = useState(initialDate);
@@ -105,27 +125,32 @@ export function BookingClient({
         body: JSON.stringify({
           slotId: selectedSlot.slotId,
           serviceId: selectedSlot.serviceId,
+          ...(familyId?{familyMemberId:familyId}:{}),
         }),
       });
       setConfirmed(booking);
+      notify(t(locale, 'bookingConfirmedTitle'), 'success');
       setPendingKey(newIdempotencyKey());
       void loadSlots(selectedDate);
     } catch (err) {
       if (err instanceof ApiClientError) {
+        const msg =
+          err.code === 'SLOT_TAKEN' || err.code === 'SLOT_UNAVAILABLE'
+            ? t(locale, 'taken')
+            : err.code === 'SHIFT_FULL'
+              ? t(locale, 'errorShiftFull')
+              : err.code === 'DUPLICATE_SHIFT_BOOKING'
+                ? t(locale, 'errorDuplicateBooking')
+                : err.code === 'PRACTITIONER_CONFLICT'
+                  ? t(locale, 'errorPractitionerConflict')
+                  : err.status === 401
+                    ? t(locale, 'errorSessionExpired')
+                    : t(locale, 'errorGeneric');
+        setSubmitError(msg);
+        notify(msg, 'error');
         if (err.code === 'SLOT_TAKEN' || err.code === 'SLOT_UNAVAILABLE') {
-          setSubmitError(t(locale, 'taken'));
           setPendingKey(newIdempotencyKey());
           void loadSlots(selectedDate);
-        } else if (err.code === 'SHIFT_FULL') {
-          setSubmitError(t(locale, 'errorShiftFull'));
-        } else if (err.code === 'DUPLICATE_SHIFT_BOOKING') {
-          setSubmitError(t(locale, 'errorDuplicateBooking'));
-        } else if (err.code === 'PRACTITIONER_CONFLICT') {
-          setSubmitError(t(locale, 'errorPractitionerConflict'));
-        } else if (err.status === 401) {
-          setSubmitError(t(locale, 'errorSessionExpired'));
-        } else {
-          setSubmitError(t(locale, 'errorGeneric'));
         }
       } else {
         setSubmitError(t(locale, 'errorNetwork'));
@@ -137,23 +162,24 @@ export function BookingClient({
 
   if (loading && !payload) {
     return (
-      <div className="cf-card p-8 text-center text-[var(--cf-muted)]">
-        {t(locale, 'loading')}
+      <div className="cf-card" style={{ padding: 28, display: 'grid', gap: 16 }}>
+        <Skeleton height={28} width="45%" />
+        <Skeleton height={16} width="70%" />
+        <Skeleton height={120} width="100%" />
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="space-y-4">
-        <Link href={backHref} className="cf-btn-secondary">
-          <ArrowLeft size={16} aria-hidden className="forward" />
-          {t(locale, 'backToDirectory')}
-        </Link>
-        <div
-          role="alert"
-          className="cf-card p-6 border-[var(--cf-danger)] bg-[var(--cf-danger-soft)] text-[var(--cf-danger)]"
-        >
+      <div style={{ display: 'grid', gap: 16 }}>
+        <div>
+          <Link href={backHref} className="cf-btn cf-btn-secondary cf-btn-sm">
+            <ArrowLeft size={16} className="cf-flip-rtl" aria-hidden />
+            <span>{t(locale, 'backToDirectory')}</span>
+          </Link>
+        </div>
+        <div role="alert" className="cf-alert cf-alert-error">
           {loadError}
         </div>
       </div>
@@ -163,7 +189,7 @@ export function BookingClient({
   if (!payload) return null;
 
   const { affiliation, slots, availableDates } = payload;
-  const visibleDay = selectedDate || slots[0]?.localDate;
+  const visibleDay = selectedDate || slots[0]?.localDate || '';
   const visibleSlots = slots.filter((slot) => slot.localDate === visibleDay);
   const morningSlots = visibleSlots.filter(
     (s) => getLocalHour(s.startsAt, s.timeZone) < 12,
@@ -181,338 +207,293 @@ export function BookingClient({
 
   if (confirmed) {
     return (
-      <div className="receipt max-w-xl mx-auto cf-card p-6 space-y-5 text-center">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[var(--cf-action-soft)] text-[var(--cf-action)] text-2xl font-bold mx-auto">
-          ✓
+      <div className="cf-card cf-receipt">
+        <div
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: '50%',
+            background: 'var(--cf-success-soft)',
+            color: 'var(--cf-success)',
+            display: 'grid',
+            placeItems: 'center',
+            margin: '0 auto',
+          }}
+        >
+          <CheckCircle2 size={30} aria-hidden />
         </div>
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-[var(--cf-text)]">
-            {t(locale, 'bookingConfirmedTitle')}
-          </h1>
-          <p className="text-[var(--cf-muted)]">
+        <div>
+          <h1 style={{ fontSize: 24 }}>{t(locale, 'bookingConfirmedTitle')}</h1>
+          <p style={{ color: 'var(--cf-muted)', marginTop: 6, fontSize: 14 }}>
             {t(locale, 'bookingConfirmedBody')}
           </p>
         </div>
 
-        <div className="p-4 rounded-xl bg-[var(--cf-canvas)] border border-[var(--cf-border)] space-y-2">
-          <div className="text-xs font-semibold text-[var(--cf-muted)]">
+        <div className="cf-receipt-box">
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--cf-primary-hover)' }}>
             {t(locale, 'ticketLabel')}
-          </div>
-          <div className="text-4xl font-extrabold text-[var(--cf-action)] tracking-wide">
+          </span>
+          <strong style={{ fontSize: 38, fontWeight: 800, color: 'var(--cf-primary)', lineHeight: 1.1 }}>
             <bdi>{confirmed.ticketNumber}</bdi>
-          </div>
+          </strong>
           <Ticket appointmentId={confirmed.id} locale={locale} />
-          <div className="text-sm font-semibold">
-            <bdi>{confirmed.clinicName}</bdi> ·{' '}
-            <bdi>{confirmed.doctorName}</bdi>
+          <div style={{ fontWeight: 700, marginTop: 4 }}>
+            <bdi>{confirmed.clinicName}</bdi> · <bdi>{confirmed.doctorName}</bdi>
           </div>
-          <div className="text-sm text-[var(--cf-muted)]">
+          <div style={{ fontSize: 13.5, color: 'var(--cf-muted)' }}>
             <bdi>
               {formatLocalDate(confirmed.start, locale, confirmed.timeZone)} ·{' '}
               {formatLocalTime(confirmed.start, confirmed.timeZone)}
             </bdi>{' '}
             · {t(locale, 'roomLabel')} <bdi>{confirmed.room}</bdi>
           </div>
-          <div className="text-sm font-bold text-[var(--cf-text)]">
+          <strong style={{ fontSize: 16, color: 'var(--cf-dark)' }}>
             <bdi>{formatDzd(confirmed.feeCentimes, locale)}</bdi>
-          </div>
+          </strong>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link href={`/${locale}/visits`} className="cf-btn-primary">
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
+          <Link href={`/${locale}/visits`} className="cf-btn cf-btn-primary">
             {t(locale, 'viewMyVisits')}
           </Link>
-          <button
-            type="button"
-            onClick={() => setConfirmed(null)}
-            className="cf-btn-secondary"
-          >
+          <Button variant="secondary" onClick={() => setConfirmed(null)}>
             {t(locale, 'chooseAnotherSlot')}
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 scheduler">
-      <Link href={backHref} className="cf-btn-secondary text-sm">
-        <ArrowLeft size={16} aria-hidden className="forward" />
-        {t(locale, 'backToDirectory')}
-      </Link>
+    <div className="emerald-booking" style={{ display: 'grid', gap: 20 }}>
+      <div>
+        <Link href={backHref} className="cf-btn cf-btn-secondary cf-btn-sm">
+          <ArrowLeft size={16} className="cf-flip-rtl" aria-hidden />
+          <span>{t(locale, 'backToDirectory')}</span>
+        </Link>
+      </div>
 
-      <div className="schedule-grid">
-        <div className="space-y-5 min-w-0">
-          <section className="cf-card profile p-5">
-            <Avatar
-              name={affiliation.doctorName}
-              specialty={affiliation.specialtyCode}
-            />
-            <div className="space-y-2">
-              <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--cf-action-soft)] text-[var(--cf-action)]">
+      <div className="cf-booking-grid">
+        <div style={{ display: 'grid', gap: 18, minWidth: 0 }}>
+          <section className="cf-card emerald-booking-doctor" style={{ padding: 24, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+            {publicProfile?.photo?<img src={publicProfile.photo} className="care-avatar" alt={affiliation.doctorName}/>:<Avatar name={affiliation.doctorName} specialty={affiliation.specialtyCode} />}
+            <div style={{ display: 'grid', gap: 6, flex: 1, minWidth: 200 }}>
+              <span className="cf-specialty-badge" data-specialty={affiliation.specialtyCode} style={{ justifySelf: 'start' }}>
                 {specLabel}
               </span>
-              <h1 className="text-2xl font-bold">
+              <h1 style={{ fontSize: 22 }}>
                 <bdi>{affiliation.doctorName}</bdi>
               </h1>
-              <p className="font-semibold">
-                <bdi>{affiliation.clinicName}</bdi>
+              <p className="cf-doc-line">
+                <Building2 size={15} aria-hidden />
+                <strong><bdi>{affiliation.clinicName}</bdi></strong>
               </p>
-              <p className="text-sm text-[var(--cf-muted)]">
+              <p className="cf-doc-line is-muted">
+                <MapPin size={15} aria-hidden />
                 <bdi>
-                  {affiliation.address}
-                  {!affiliation.address.includes(affiliation.wilaya) &&
-                    ' · ' + affiliation.wilaya}
+                  {affiliation.address.replace(
+                    new RegExp(`,\\s*${affiliation.wilaya}$`, 'i'),
+                    '',
+                  )}{' '}
+                  · {getWilayaLabel(affiliation.wilaya, locale)}
                 </bdi>
               </p>
-              <p className="text-sm text-[var(--cf-muted)]">
-                {t(locale, 'languagesLabel')}:{' '}
-                <strong className="uppercase text-[var(--cf-text)]">
-                  <bdi>{affiliation.languages.join(', ')}</bdi>
-                </strong>
+              <p className="cf-doc-line is-muted">
+                <Languages size={15} aria-hidden />
+                <bdi dir="ltr">{affiliation.languages.join(' · ').toUpperCase()}</bdi>
               </p>
+              <strong className="emerald-fee">{t(locale, "feeLabel")} : <bdi>{formatDzd(affiliation.minFeeCentimes,locale)}</bdi></strong>
             </div>
           </section>
 
-          <section className="cf-card p-5 space-y-4" aria-busy={loading}>
-            <h2 className="icon-line">
-              <CalendarDays size={20} aria-hidden />
-              {t(locale, 'viewTimes')}
-            </h2>
-            <div className="day-rail">
-              <button
-                type="button"
+          <section className="cf-card" style={{ padding: 22, display: 'grid', gap: 18 }} aria-busy={loading}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+              <h2 style={{ fontSize: 17, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <CalendarDays size={18} style={{ color: 'var(--cf-primary)' }} aria-hidden />
+                <span>{w('اختر التاريخ والوقت','Choisir une date et un horaire','Choose a date and time')}</span>
+              </h2>
+              <Button
+                variant={!selectedDate ? 'primary' : 'secondary'}
+                size="sm"
                 disabled={submitting}
-                aria-pressed={!selectedDate}
                 onClick={() => {
                   setSelectedSlot(null);
                   setSelectedDate('');
                   setSubmitError(null);
                 }}
-                className={
-                  selectedDate === ''
-                    ? 'cf-btn-primary text-sm'
-                    : 'cf-btn-secondary text-sm'
-                }
               >
                 {t(locale, 'nextAvailable')}
-              </button>
-              {availableDates.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  disabled={submitting}
-                  aria-pressed={visibleDay === d}
-                  onClick={() => {
-                    setSelectedSlot(null);
-                    setSelectedDate(d);
-                    setSubmitError(null);
-                  }}
-                  className={
-                    visibleDay === d
-                      ? 'cf-btn-primary text-sm'
-                      : 'cf-btn-secondary text-sm'
-                  }
-                >
-                  <bdi>
-                    {formatLocalDate(
-                      d + 'T12:00:00Z',
-                      locale,
-                      affiliation.timeZone,
-                    )}
-                  </bdi>
-                </button>
-              ))}
+              </Button>
             </div>
 
-            {loading ? (
-              <p role="status">{t(locale, 'loading')}</p>
-            ) : visibleSlots.length === 0 ? (
-              <p className="text-[var(--cf-muted)] py-4">
-                {t(locale, 'noSlotsForDate')}
-              </p>
-            ) : (
-              <div className="space-y-5">
-                {morningSlots.length > 0 && (
-                  <div className="space-y-2">
-                    <h2 className="text-sm font-bold text-[var(--cf-muted)]">
-                      <Sun size={17} className="inline" aria-hidden />{' '}
-                      {t(locale, 'morningSlots')}
-                    </h2>
-                    <div className="times">
-                      {morningSlots.map((slot) => {
-                        const selected =
-                          selectedSlot?.slotId === slot.slotId &&
-                          selectedSlot.serviceId === slot.serviceId;
-                        return (
-                          <button
-                            key={slot.slotId + slot.serviceId}
-                            type="button"
-                            aria-pressed={selected}
-                            disabled={submitting}
-                            onClick={() => {
-                              setSelectedSlot(slot);
-                              setSubmitError(null);
-                              setPendingKey(newIdempotencyKey());
-                            }}
-                            className={`min-h-[44px] px-4 rounded-xl font-bold border cursor-pointer ${
-                              selected
-                                ? 'bg-[var(--cf-action)] text-white border-[var(--cf-action)]'
-                                : 'bg-[var(--cf-surface)] text-[var(--cf-text)] border-[var(--cf-border)] hover:border-[var(--cf-action)]'
-                            }`}
-                          >
-                            <bdi>
-                              {formatLocalTime(slot.startsAt, slot.timeZone)}
-                            </bdi>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+            <div className="cf-booking-slots-grid">
+              <Calendar
+                locale={locale}
+                selectedDate={visibleDay}
+                highlightedDates={availableDates}
+                onSelect={(iso) => {
+                  setSelectedSlot(null);
+                  setSelectedDate(iso);
+                  setSubmitError(null);
+                }}
+              />
 
-                {afternoonSlots.length > 0 && (
-                  <div className="space-y-2">
-                    <h2 className="text-sm font-bold text-[var(--cf-muted)]">
-                      <Sunset size={17} className="inline" aria-hidden />{' '}
-                      {t(locale, 'afternoonSlots')}
-                    </h2>
-                    <div className="times">
-                      {afternoonSlots.map((slot) => {
-                        const selected =
-                          selectedSlot?.slotId === slot.slotId &&
-                          selectedSlot.serviceId === slot.serviceId;
-                        return (
-                          <button
-                            key={slot.slotId + slot.serviceId}
-                            type="button"
-                            aria-pressed={selected}
-                            disabled={submitting}
-                            onClick={() => {
-                              setSelectedSlot(slot);
-                              setSubmitError(null);
-                              setPendingKey(newIdempotencyKey());
-                            }}
-                            className={`min-h-[44px] px-4 rounded-xl font-bold border cursor-pointer ${
-                              selected
-                                ? 'bg-[var(--cf-action)] text-white border-[var(--cf-action)]'
-                                : 'bg-[var(--cf-surface)] text-[var(--cf-text)] border-[var(--cf-border)] hover:border-[var(--cf-action)]'
-                            }`}
-                          >
-                            <bdi>
-                              {formatLocalTime(slot.startsAt, slot.timeZone)}
-                            </bdi>
-                          </button>
-                        );
-                      })}
-                    </div>
+              <div style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
+                {loading ? (
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    <Skeleton height={20} width="40%" />
+                    <Skeleton height={44} width="100%" />
                   </div>
+                ) : visibleSlots.length === 0 ? (
+                  <p style={{ color: 'var(--cf-muted)', fontSize: 14, paddingBlock: 12 }}>
+                    {t(locale, 'noSlotsForDate')}
+                  </p>
+                ) : (
+                  <>
+                    {morningSlots.length > 0 && (
+                      <div style={{ display: 'grid', gap: 10 }}>
+                        <h3 style={{ fontSize: 13.5, color: 'var(--cf-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Sun size={15} aria-hidden />
+                          {t(locale, 'morningSlots')}
+                        </h3>
+                        <div className="cf-times-grid">
+                          {morningSlots.map((slot) => {
+                            const selected =
+                              selectedSlot?.slotId === slot.slotId &&
+                              selectedSlot.serviceId === slot.serviceId;
+                            return (
+                              <button
+                                key={slot.slotId + slot.serviceId}
+                                type="button"
+                                aria-pressed={selected}
+                                disabled={submitting}
+                                onClick={() => {
+                                  setSelectedSlot(slot);
+                                  setSubmitError(null);
+                                  setPendingKey(newIdempotencyKey());
+                                }}
+                                className={`cf-time-btn${selected ? ' is-selected' : ''}`}
+                              >
+                                <bdi>{formatLocalTime(slot.startsAt, slot.timeZone)}</bdi>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {afternoonSlots.length > 0 && (
+                      <div style={{ display: 'grid', gap: 10 }}>
+                        <h3 style={{ fontSize: 13.5, color: 'var(--cf-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Sunset size={15} aria-hidden />
+                          {t(locale, 'afternoonSlots')}
+                        </h3>
+                        <div className="cf-times-grid">
+                          {afternoonSlots.map((slot) => {
+                            const selected =
+                              selectedSlot?.slotId === slot.slotId &&
+                              selectedSlot.serviceId === slot.serviceId;
+                            return (
+                              <button
+                                key={slot.slotId + slot.serviceId}
+                                type="button"
+                                aria-pressed={selected}
+                                disabled={submitting}
+                                onClick={() => {
+                                  setSelectedSlot(slot);
+                                  setSubmitError(null);
+                                  setPendingKey(newIdempotencyKey());
+                                }}
+                                className={`cf-time-btn${selected ? ' is-selected' : ''}`}
+                              >
+                                <bdi>{formatLocalTime(slot.startsAt, slot.timeZone)}</bdi>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
-            )}
+            </div>
           </section>
         </div>
 
-        <aside className="summary cf-card p-5 space-y-4">
-          <h2 className="icon-line">
-            <Clock3 size={20} aria-hidden />
-            {t(locale, 'bookingSummary')}
+        <aside className="cf-card cf-summary">
+          <h2 style={{ fontSize: 17, display: 'inline-flex', alignItems: 'center', gap: 8, paddingBottom: 12, borderBottom: '1px solid var(--cf-border)' }}>
+            <Clock3 size={18} style={{ color: 'var(--cf-primary)' }} aria-hidden />
+            <span>{t(locale, 'bookingSummary')}</span>
           </h2>
 
-          <div className="summary-name">
-            <strong>
-              <bdi>{affiliation.doctorName}</bdi>
-            </strong>
-            <p>
+          <div>
+            <strong><bdi>{affiliation.doctorName}</bdi></strong>
+            <p style={{ fontSize: 13, color: 'var(--cf-muted)', marginTop: 2 }}>
               <bdi>{affiliation.clinicName}</bdi>
             </p>
           </div>
+
           {submitError && (
-            <div
-              role="alert"
-              className="p-3 rounded-xl bg-[var(--cf-danger-soft)] text-[var(--cf-danger)] text-sm font-semibold border border-[var(--cf-danger)]/30"
-            >
+            <div role="alert" className="cf-alert cf-alert-error">
               {submitError}
             </div>
           )}
 
           {selectedSlot ? (
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-muted)]">
-                  {t(locale, 'filterDate')}
-                </span>
-                <strong className="text-end">
-                  <bdi>
-                    {formatLocalDate(
-                      selectedSlot.startsAt,
-                      locale,
-                      selectedSlot.timeZone,
-                    )}
-                  </bdi>
-                </strong>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-muted)]">
-                  {{ ar: 'الوقت', fr: 'Heure', en: 'Time' }[locale]}
-                </span>
+            <div style={{ display: 'grid', gap: 10 }}>
+              <div className="cf-summary-row">
+                <span>{t(locale, 'filterDate')}</span>
                 <strong>
-                  <bdi>
-                    {formatLocalTime(
-                      selectedSlot.startsAt,
-                      selectedSlot.timeZone,
-                    )}
-                  </bdi>
+                  <bdi>{formatLocalDate(selectedSlot.startsAt, locale, selectedSlot.timeZone)}</bdi>
                 </strong>
               </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-[var(--cf-muted)]">
-                  {t(locale, 'roomLabel')}
-                </span>
+              <div className="cf-summary-row">
+                <span>{{ ar: 'الوقت', fr: 'Heure', en: 'Time' }[locale]}</span>
                 <strong>
-                  <bdi>{selectedSlot.room}</bdi>
+                  <bdi>{formatLocalTime(selectedSlot.startsAt, selectedSlot.timeZone)}</bdi>
                 </strong>
               </div>
-              <div className="flex justify-between gap-2 pt-2 border-t border-[var(--cf-border)] text-base">
-                <span className="font-semibold">{t(locale, 'feeLabel')}</span>
-                <strong className="text-[var(--cf-action)]">
-                  <bdi>{formatDzd(selectedSlot.feeCentimes, locale)}</bdi>
-                </strong>
+              <div className="cf-summary-row">
+                <span>{t(locale, 'roomLabel')}</span>
+                <strong><bdi>{selectedSlot.room}</bdi></strong>
+              </div>
+              <div className="cf-summary-row"><span>{w("الاستشارة","Consultation","Consultation")}</span><strong>{specLabel}</strong></div>
+              <div className="cf-summary-row cf-summary-total">
+                <span>{t(locale, 'feeLabel')}</span>
+                <strong><bdi>{formatDzd(selectedSlot.feeCentimes, locale)}</bdi></strong>
               </div>
             </div>
           ) : (
-            <p className="text-sm text-[var(--cf-muted)]">
-              {
-                {
-                  ar: 'اختر وقتًا من المواعيد المتاحة.',
-                  fr: 'Sélectionnez un horaire disponible.',
-                  en: 'Select an available time.',
-                }[locale]
-              }
+            <p style={{ fontSize: 13.5, color: 'var(--cf-muted)' }}>
+              {{ ar: 'اختر وقتًا من التقويم لتأكيد الحجز.', fr: 'Sélectionnez un créneau pour confirmer.', en: 'Select a time slot to confirm your visit.' }[locale]}
             </p>
           )}
 
+          {publicProfile?.bio&&<p className="care-text">{publicProfile.bio}</p>}
+          {publicProfile?.qualifications&&<p className="care-text">{publicProfile.qualifications}</p>}
+          {publicProfile?.ratings&&<div className="care-rating-summary"><span>{w('الطبيب','Médecin','Doctor')}: {publicProfile.ratings.doctorCount?'★ '+publicProfile.ratings.doctorAverage+'/5 ('+publicProfile.ratings.doctorCount+')':w('لا تقييمات','Aucun avis','No ratings')}</span><span>{w('العيادة','Clinique','Clinic')}: {publicProfile.ratings.clinicCount?'★ '+publicProfile.ratings.clinicAverage+'/5 ('+publicProfile.ratings.clinicCount+')':w('لا تقييمات','Aucun avis','No ratings')}</span></div>}
+          {session&&family.length>0&&<label className="care-book-for">{w('الحجز لـ','Réserver pour','Book for')}<select value={familyId} onChange={e=>{setFamilyId(e.target.value);setPendingKey(newIdempotencyKey())}}><option value="">{w('نفسي','Moi-même','Myself')}</option>{family.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>}
           {session ? (
-            <button
-              type="button"
-              disabled={!selectedSlot || loading || submitting || offline}
+            <Button
+              fullWidth
+              size="lg"
+              loading={submitting}
+              disabled={!selectedSlot || loading || offline}
               onClick={() => void onConfirmBooking()}
-              className="cf-btn-primary w-full"
             >
               {submitting ? t(locale, 'confirming') : t(locale, 'confirmOnce')}
-            </button>
+            </Button>
           ) : (
             <Link
               href={`/${locale}/login?next=${encodeURIComponent(
-                `/${locale}/affiliations/${affiliationId}${
-                  selectedDate ? `?date=${selectedDate}` : ''
-                }`,
+                `/${locale}/affiliations/${affiliationId}${selectedDate ? `?date=${selectedDate}` : ''}`,
               )}`}
-              className="cf-btn-primary w-full"
+              className="cf-btn cf-btn-primary cf-btn-lg cf-btn-full"
             >
               {t(locale, 'signInToBook')}
             </Link>
           )}
+          <p className="emerald-summary-note">{w("تتوفر تذكرة QR بعد تأكيد الحجز.","Votre billet QR sera disponible après confirmation.","Your QR ticket will be available after confirmation.")}</p>
         </aside>
       </div>
     </div>

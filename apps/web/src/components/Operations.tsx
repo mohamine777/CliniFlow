@@ -16,7 +16,6 @@ type Match = {
   })[];
 };
 type Shift = Person & {
-  mode: string;
   affiliation_id: string;
   room_id: string;
   starts_at: string;
@@ -29,26 +28,13 @@ type Shift = Person & {
   breaks: { start: string; end: string }[] | null;
 };
 type Data = {
-  members: (Person & {
-    role: string;
-    status: string;
-    identifier: string;
-    specialty: string;
-    service: string;
-    fee: number;
-  })[];
+  members: (Person & { role: string; email?: string; status: string; specialty?:string; fee?:number })[];
   pending: (Person & { role: string })[];
   specialties: Record<string, string>[];
   rooms: { id: string; code: string }[];
   doctors: Person[];
   shifts: Shift[];
-  slots: (Person & {
-    mode: string;
-    shift: string;
-    starts_at: string;
-    service: string;
-    channel: string;
-  })[];
+  slots: (Person & { starts_at: string; service: string; channel: string })[];
   now: string;
 };
 const day = (iso: string) =>
@@ -77,6 +63,8 @@ export function Operations({
     [note, say] = useState(''),
     [error, fail] = useState(''),
     [code, show] = useState(''),
+    [editingSec, editSec] = useState<string | null>(null),
+    [deleting, selectDelete] = useState<string | null>(null),
     [doctor, toggle] = useState(false),
     [edit, change] = useState<Shift>(),
     [matches, found] = useState<Match>(),
@@ -126,17 +114,11 @@ export function Operations({
     } catch (e) {
       fail(
         e instanceof ApiClientError && e.status === 409
-          ? tab === 'staff'
-            ? l(
-                'Identifiant pris ou consultations et interventions à résoudre.',
-                'تحقق من توفر اسم المستخدم أو وجود مواعيد أو عمليات معلّقة قبل الحذف.',
-                'Username in use or outstanding appointments or surgeries.',
-              )
-            : l(
-                'Conflit ou action déjà effectuée. Vérifiez les disponibilités.',
-                'تعارض أو عملية سبق تنفيذها. راجع المواعيد.',
-                'Conflict or action already completed. Check availability.',
-              )
+          ? l(
+              'Conflit ou action déjà effectuée. Vérifiez les disponibilités.',
+              'تعارض أو عملية سبق تنفيذها. راجع المواعيد.',
+              'Conflict or action already completed. Check availability.',
+            )
           : l(
               'Action impossible. Vérifiez les champs, la date et les droits.',
               'تعذّر التنفيذ. تحقق من البيانات والتاريخ والصلاحيات.',
@@ -190,7 +172,7 @@ export function Operations({
       id: 'staff',
       visible: admin,
       icon: Users,
-      label: l('Médecins et équipe', 'الأطباء والفريق', 'Doctors & staff'),
+      label: l('Équipe', 'الفريق', 'Team'),
     },
     {
       id: 'plan',
@@ -210,18 +192,58 @@ export function Operations({
     save = l('Enregistrer', 'حفظ', 'Save'),
     name = l('Nom complet', 'الاسم الكامل', 'Full name'),
     reserved = l('Sans rendez-vous', 'حضور مباشر', 'Walk-in');
-  const [channel, setChannel] = useState('walk_in');
-  const deskSlots = (data?.slots ?? []).filter((s, _, all) => {
-    if (channel === 'phone') return s.channel === 'public';
-    if (s.mode !== 'hybrid') return true;
-    const group = all.filter(
-      (x) => x.shift === s.shift && x.service === s.service,
-    );
-    return (
-      (group.find((x) => x.channel === 'reserved_walk_in') ?? group[0])?.id ===
-      s.id
-    );
-  });
+  const specialties = [...(data?.specialties ?? [])].sort((a,b)=>
+    (a['label_'+locale] || a.code || '').localeCompare(b['label_'+locale] || b.code || '',locale));
+  const secretaryForm = (member?:Person & {email?:string;role?:string;specialty?:string;fee?:number}) => (
+    <form autoComplete="off" onSubmit={form(async (v,f)=>{
+      if (v.password !== v.confirmation) {
+        fail(l('Les mots de passe ne correspondent pas.','كلمتا المرور غير متطابقتين.','Passwords do not match.'));
+        return;
+      }
+      try {
+        if(member) {
+          const editable={id:member.id,name:member.name,newName:v.name,email:v.email||undefined,password:v.password||undefined,adminPassword:v.adminPassword};
+          if(member.role==='doctor')await post('doctors/edit',{...editable,specialty:v.specialty,fee:Math.round(Number(v.fee)*100)});
+          else await post('secretaries/manage',{action:'edit',...editable});
+          editSec(null);
+          say(l('Compte mis à jour. Reconnexion nécessaire.','تم التعديل. يجب تسجيل الدخول من جديد.','Account updated. Sign in again.'));
+        } else {
+          await post('secretaries/create',{name:v.name,email:v.email,password:v.password,locale});
+          say(l('Compte secrétaire créé.','تم إنشاء حساب السكرتير.','Secretary account created.'));
+        }
+        f.reset();
+      } catch(e) {
+        if (!(e instanceof ApiClientError)) throw e;
+        if (e.status===409) fail(l('Adresse utilisée, compte partagé ou dossiers actifs incompatibles.','البريد مستخدم أو الحساب مشترك أو توجد مواعيد نشطة تمنع التعديل.','Email in use, shared account, or active visits prevent this change.'));
+        else if (e.status===403) fail(l('Vérifiez votre mot de passe administrateur et vos droits.','تحقق من كلمة مرور المدير وصلاحياتك.','Check your admin password and permissions.'));
+        else throw e;
+      }
+    })}>
+      <label>{name}<input name="name" defaultValue={member?.name} required minLength={2} maxLength={100}/></label>
+      <label>{l('Adresse e-mail','البريد الإلكتروني','Email address')}
+        <input name="email" type="email" dir="ltr" defaultValue={member?.email || ''} required={!member || !!member.email} maxLength={160}
+          placeholder={member && !member.email ? l('Conserver le login actuel','الاحتفاظ باسم الدخول','Keep current login') : undefined}/>
+      </label>
+      {member?.role==='doctor'&&<>
+        <label>{l('Spécialité','التخصص','Specialty')}<select name="specialty" defaultValue={member.specialty} required>{specialties.map(s=><option key={s.code} value={s.code}>{s['label_'+locale]||s.code}</option>)}</select></label>
+        <label>{l('Tarif','السعر','Fee')} (DZD)<input name="fee" type="number" min={0} max={1000000} step="0.01" required defaultValue={Number(member.fee??0)/100}/></label>
+      </>}
+      <label>{member ? l('Nouveau mot de passe (facultatif, 12 caractères min.)','كلمة مرور جديدة (اختياري، 12 حرفًا على الأقل)','New password (optional, 12 characters minimum)') :
+        l('Mot de passe (12 caractères min.)','كلمة المرور (12 حرفًا على الأقل)','Password (12 characters minimum)')}
+        <input type="password" name="password" required={!member} autoComplete="new-password" minLength={12} maxLength={128} dir="ltr"/>
+      </label>
+      <label>{l('Confirmer le mot de passe','تأكيد كلمة المرور','Confirm password')}
+        <input type="password" name="confirmation" required={!member} autoComplete="new-password" minLength={12} maxLength={128} dir="ltr"/>
+      </label>
+      {member && <>
+        <label>{l('Votre mot de passe administrateur','كلمة مرور المدير','Your admin password')}
+          <input name="adminPassword" type="password" autoComplete="current-password" required dir="ltr"/>
+        </label>
+        <button type="button" className="cf-btn-secondary" onClick={()=>{clear();editSec(null)}}>{l('Annuler','إلغاء','Cancel')}</button>
+      </>}
+      <button type="submit" className="cf-btn-primary">{member ? save : l('Créer le compte','إنشاء الحساب','Create account')}</button>
+    </form>
+  );
   return (
     <section className="ops">
       <div className="switches">
@@ -234,6 +256,8 @@ export function Operations({
               aria-pressed={tab === id}
               onClick={() => {
                 clear();
+                editSec(null);
+                selectDelete(null);
                 open(tab === id ? '' : id);
                 pick(undefined);
                 found(undefined);
@@ -262,13 +286,6 @@ export function Operations({
             onFocus={(e) => e.target.select()}
             value={code}
           />
-          <p>
-            {l(
-              'Connexion → Activer une invitation. Utilisez l’identifiant attribué, le cas échéant.',
-              'الدخول ← تفعيل دعوة. استخدم اسم المستخدم المخصص لك إن وُجد.',
-              'Sign in → Activate invitation. Use your assigned username if provided.',
-            )}
-          </p>
           <button onClick={() => show('')}>
             {l('Masquer', 'إخفاء', 'Hide')}
           </button>
@@ -278,20 +295,61 @@ export function Operations({
         <fieldset disabled={busy}>
           {tab === 'staff' && (
             <>
+              <details>
+                <summary>{l('Créer un compte médecin','إنشاء حساب طبيب','Create doctor account')}</summary>
+                <form autoComplete="off" onSubmit={form(async (v,f) => {
+                  if (v.password !== v.confirmation) {
+                    fail(l('Les mots de passe ne correspondent pas.','كلمتا المرور غير متطابقتين.','Passwords do not match.'));
+                    return;
+                  }
+                  try {
+                    await post('doctors/create',{name:v.name,email:v.email,password:v.password,
+                      specialty:v.specialty,fee:Math.round(Number(v.fee)*100),locale});
+                  } catch(e) {
+                    if (!(e instanceof ApiClientError) || e.status !== 409) throw e;
+                    fail(l('Adresse déjà utilisée ou spécialité indisponible.','البريد مستخدم أو التخصص غير متاح.','Email already used or specialty unavailable.'));
+                    return;
+                  }
+                  f.reset();
+                  say(l('Compte créé. Le médecin peut se connecter avec son e-mail.','تم إنشاء الحساب. يمكن للطبيب الدخول ببريده.','Account created. The doctor can sign in with their email.'));
+                })}>
+                  <label>{name}<input name="name" required minLength={2} maxLength={100}/></label>
+                  <label>{l('Adresse e-mail','البريد الإلكتروني','Email address')}
+                    <input name="email" type="email" dir="ltr" required maxLength={160}/>
+                  </label>
+                  <label>{l('Spécialité','التخصص','Specialty')}
+                    <select name="specialty" required>
+                      {specialties.map(s => <option key={s.code} value={s.code}>{s['label_'+locale] || s.code}</option>)}
+                    </select>
+                  </label>
+                  <label>{l('Tarif','السعر','Fee')} (DZD)
+                    <input type="number" required min={0} max={1000000} step="0.01" name="fee"/>
+                  </label>
+                  <label>{l('Mot de passe (12 caractères min.)','كلمة المرور (12 حرفًا على الأقل)','Password (12 characters minimum)')}
+                    <input name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password" dir="ltr"/>
+                  </label>
+                  <label>{l('Confirmer le mot de passe','تأكيد كلمة المرور','Confirm password')}
+                    <input name="confirmation" type="password" required minLength={12} maxLength={128} autoComplete="new-password" dir="ltr"/>
+                  </label>
+                  <button className="cf-btn-primary">{l('Créer le compte','إنشاء الحساب','Create account')}</button>
+                </form>
+              </details>
+              <details>
+                <summary>{l('Créer un compte secrétaire','إنشاء حساب سكرتير','Create secretary account')}</summary>
+                {secretaryForm()}
+              </details>
               <form
                 onSubmit={form(async (v, f) => {
-                  if (doctor)
-                    show(
-                      (
-                        await post<{ code: string }>('doctors', {
-                          identifier: v.identifier,
+                  await invite(
+                    doctor
+                      ? {
+                          role: 'doctor',
                           name: v.name,
                           specialty: v.specialty,
-                          fee: Math.round(Number(v.fee) * 100),
-                        })
-                      ).code,
-                    );
-                  else await invite({ role: 'secretary', name: v.name });
+                          fee: Number(v.fee) * 100,
+                        }
+                      : { role: 'secretary', name: v.name },
+                  );
                   f.reset();
                   toggle(false);
                 })}
@@ -313,19 +371,9 @@ export function Operations({
                 {doctor && (
                   <>
                     <label>
-                      {l('Identifiant', 'اسم المستخدم', 'Username')}{' '}
-                      <bdi dir="ltr">3–60 · A–Z a–z 0–9 . _ -</bdi>
-                      <input
-                        required
-                        name="identifier"
-                        dir="ltr"
-                        pattern={String.raw`[a-zA-Z0-9._\-]{3,60}`}
-                      />
-                    </label>
-                    <label>
                       {l('Spécialité', 'التخصص', 'Specialty')}
                       <select required name="specialty">
-                        {data.specialties.map((s) => (
+                        {specialties.map((s) => (
                           <option key={s.code} value={s.code}>
                             {s['label_' + locale] || s.code}
                           </option>
@@ -334,35 +382,18 @@ export function Operations({
                     </label>
                     <label>
                       {l('Tarif', 'السعر', 'Fee')} (DZD)
-                      <input
-                        required
-                        type="number"
-                        name="fee"
-                        step=".01"
-                        min={0}
-                      />
+                      <input required type="number" name="fee" min={0} />
                     </label>
                   </>
                 )}
                 <button className="cf-btn-primary">
-                  {doctor
-                    ? l(
-                        'Créer le compte médecin',
-                        'إنشاء حساب طبيب',
-                        'Create doctor account',
-                      )
-                    : l('Inviter', 'دعوة', 'Invite')}
+                  {l('Inviter', 'دعوة', 'Invite')}
                 </button>
               </form>
               {[
-                ...data.pending.map((p) => ({ ...p, status: 'pending' })),
+                ...data.pending.map((p) => ({ ...p, status: 'pending',email:undefined })),
                 ...data.members,
               ].map((m) => {
-                const account =
-                  m.role === 'doctor'
-                    ? data.members.find((member) => member.id === m.id)
-                    : null;
-                const path = 'doctors/' + m.id;
                 const pending = m.status === 'pending',
                   active = m.status === 'active';
                 return (
@@ -375,131 +406,85 @@ export function Operations({
                           ? l('Actif', 'نشط', 'Active')
                           : l('Suspendu', 'معلّق', 'Suspended')}
                     </span>
-                    {account && (
-                      <>
-                        <bdi dir="ltr">@{account.identifier}</bdi>
-                        <details>
-                          <summary className="cf-btn-secondary">
-                            {l('Modifier', 'تعديل', 'Edit')}
-                          </summary>
-                          <form
-                            key={[
-                              account.name,
-                              account.specialty,
-                              account.fee,
-                            ].join(':')}
-                            onSubmit={form(async (v, f) => {
-                              await post(path, {
-                                action: 'edit',
-                                name: v.name,
-                                specialty: v.specialty,
-                                fee: Math.round(Number(v.fee) * 100),
-                                serviceId: account.service,
-                              });
-                              f.closest('details')?.removeAttribute('open');
-                            })}
-                          >
-                            <label>
-                              {name}
-                              <input
-                                name="name"
-                                required
-                                minLength={2}
-                                maxLength={100}
-                                defaultValue={account.name}
-                              />
-                            </label>
-                            <label>
-                              {l('Spécialité', 'التخصص', 'Specialty')}
-                              <select
-                                name="specialty"
-                                required
-                                defaultValue={account.specialty}
-                              >
-                                {data.specialties.map((s) => (
-                                  <option key={s.code} value={s.code}>
-                                    {s['label_' + locale] || s.code}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label>
-                              {l('Tarif', 'السعر', 'Fee')} (DZD)
-                              <input
-                                name="fee"
-                                type="number"
-                                required
-                                min={0}
-                                step=".01"
-                                defaultValue={account.fee / 100}
-                              />
-                            </label>
-                            <button className="cf-btn-primary">
-                              {l('Enregistrer', 'حفظ', 'Save')}
-                            </button>
-                          </form>
-                        </details>
-                        <button
-                          className="text-red-700"
-                          onClick={() =>
-                            confirm(
-                              l(
-                                'Retirer de cette clinique uniquement ? Historique conservé.',
-                                'حذف الطبيب من هذه العيادة فقط مع حفظ السجلات؟',
-                                'Remove from this clinic only and retain history?',
-                              ) +
-                                ' ' +
-                                m.name,
-                            ) &&
-                            run(async () => {
-                              await post(path, { action: 'remove' });
-                            })
-                          }
-                        >
-                          {l('Retirer', 'حذف من العيادة', 'Remove from clinic')}
-                        </button>
-                      </>
+                    <button
+                      className="cf-btn-secondary"
+                      onClick={() =>
+                        confirm(m.name + ' ?') &&
+                        run(async () => {
+                          await post('members', {
+                            id: m.id,
+                            status: pending
+                              ? 'revoked'
+                              : active
+                                ? 'suspended'
+                                : 'active',
+                          });
+                        })
+                      }
+                    >
+                      {pending
+                        ? l('Révoquer', 'سحب', 'Revoke')
+                        : active
+                          ? l('Suspendre', 'تعليق', 'Suspend')
+                          : l('Réactiver', 'إعادة تفعيل', 'Resume')}
+                    </button>
+                    {!pending && (m.role === 'secretary'||m.role === 'doctor') && (
+                      <button type="button" className="cf-btn-secondary" onClick={()=>{
+                        clear();selectDelete(null);editSec(m.id);
+                      }}>{l('Modifier','تعديل','Edit')}</button>
                     )}
-                    {pending && account ? (
-                      <button
-                        className="cf-btn-secondary"
-                        onClick={() =>
-                          run(async () =>
-                            show(
-                              (
-                                await post<{ code: string }>(path, {
-                                  action: 'reissue',
-                                })
-                              ).code,
-                            ),
-                          )
-                        }
-                      >
-                        {l('Nouveau code', 'رمز جديد', 'New code')}
+                    {!pending && (
+                      <button type="button" className="cf-btn-secondary" style={{color:'#b42318'}}
+                        onClick={()=>{ clear(); editSec(null); selectDelete(m.id); }}>
+                        {l('Supprimer le compte','حذف الحساب','Delete account')}
                       </button>
-                    ) : (
-                      <button
-                        className="cf-btn-secondary"
-                        onClick={() =>
-                          confirm(m.name + ' ?') &&
-                          run(async () => {
-                            await post('members', {
-                              id: m.id,
-                              status: pending
-                                ? 'revoked'
-                                : active
-                                  ? 'suspended'
-                                  : 'active',
-                            });
-                          })
-                        }
-                      >
-                        {pending
-                          ? l('Révoquer', 'سحب', 'Revoke')
-                          : active
-                            ? l('Suspendre', 'تعليق', 'Suspend')
-                            : l('Réactiver', 'إعادة تفعيل', 'Resume')}
-                      </button>
+                    )}
+                    {!pending && editingSec===m.id && (
+                      <div style={{width:'100%'}}>{secretaryForm(m)}</div>
+                    )}
+                    {!pending && deleting === m.id && (
+                      <div style={{width:'100%'}}>
+                        <p>{l('Suppression irréversible. Les consultations passées sont conservées. Saisissez le nom exact : ',
+                          'الحذف نهائي. يبقى سجل الزيارات السابقة. اكتب الاسم كما يظهر هنا: ',
+                          'Permanent deletion. Past visits are retained. Type this exact name: ')}<strong>{m.name}</strong></p>
+                        <form autoComplete="off" onSubmit={form(async(v,f)=>{
+                          if(v.name?.trim()!==m.name){
+                            fail(l('Nom incorrect.','الاسم غير مطابق.','Name does not match.'));
+                            return;
+                          }
+                          f.reset();
+                          try {
+                            await post(m.role==='secretary'?'secretaries/manage':'doctors/delete',{
+                              ...(m.role==='secretary'?{action:'delete'}:{}),id:m.id,name:v.name?.trim(),adminPassword:v.adminPassword,permanent:true});
+                          } catch(e) {
+                            if (!(e instanceof ApiClientError)) throw e;
+                            if(e.status===409) {
+                              fail(l('Suppression bloquée. Vérifiez les comptes partagés, les rendez-vous en cours et les plages ouvertes.',
+                                'تعذر الحذف. تحقق من ارتباط الحساب بعيادة أو دور آخر والمواعيد النشطة والفترات المفتوحة.',
+                                'Deletion blocked. Check shared accounts, active visits and open shifts.'));
+                              return;
+                            }
+                            if(e.status===403) {
+                              fail(l('Vérifiez votre mot de passe administrateur et vos droits.','تحقق من كلمة مرور المدير وصلاحياتك.','Check your admin password and permissions.'));
+                              return;
+                            }
+                            throw e;
+                          }
+                          selectDelete(null);
+                          say(l('Compte supprimé.','تم حذف الحساب.','Account deleted.'));
+                        })}>
+                          <label>{name}<input name="name" required autoComplete="off"/></label>
+                          <label>{l('Votre mot de passe administrateur','كلمة مرور المدير','Your admin password')}
+                            <input type="password" required name="adminPassword" autoComplete="current-password" dir="ltr"/>
+                          </label>
+                          <button type="button" className="cf-btn-secondary" onClick={()=>{clear(); selectDelete(null);}}>
+                            {l('Annuler','إلغاء','Cancel')}
+                          </button>
+                          <button type="submit" className="cf-btn-primary" style={{background:'#b42318'}}>
+                            {l('Supprimer définitivement','تأكيد الحذف النهائي','Permanently delete')}
+                          </button>
+                        </form>
+                      </div>
                     )}
                   </div>
                 );
@@ -533,7 +518,6 @@ export function Operations({
                     cap: Number(v.cap),
                     reservedCount: Number(v.reserve),
                     weeks: Number(v.weeks),
-                    mode: v.mode,
                     breaks: v.pause
                       ? [{ startsAt: at(v.pause), endsAt: at(v.resume ?? '') }]
                       : [],
@@ -641,20 +625,6 @@ export function Operations({
                     />
                   </label>
                 ))}
-                <label>
-                  {l('Mode', 'نظام المواعيد', 'Mode')}
-                  <select name="mode" defaultValue={edit?.mode ?? 'timed_slot'}>
-                    <option value="timed_slot">
-                      {l('Créneaux', 'أوقات محددة', 'Timed')}
-                    </option>
-                    <option value="numbered_shift">
-                      {l('Numéros', 'بالأرقام', 'Numbered')}
-                    </option>
-                    <option value="hybrid">
-                      {l('Mixte', 'مختلط', 'Hybrid')}
-                    </option>
-                  </select>
-                </label>
                 <button className="cf-btn-primary">{save}</button>
                 {edit && (
                   <button type="button" onClick={() => change(undefined)}>
@@ -847,11 +817,7 @@ export function Operations({
                   >
                     <label>
                       {l('Canal', 'القناة', 'Channel')}
-                      <select
-                        name="source"
-                        value={channel}
-                        onChange={(e) => setChannel(e.target.value)}
-                      >
+                      <select name="source">
                         <option value="walk_in">{reserved}</option>
                         <option value="phone">
                           {l('Téléphone', 'الهاتف', 'Phone')}
@@ -860,14 +826,9 @@ export function Operations({
                     </label>
                     <label>
                       {l('Créneau', 'الموعد', 'Slot')}
-                      <select
-                        key={channel}
-                        name="slot"
-                        required
-                        defaultValue=""
-                      >
+                      <select name="slot" required defaultValue="">
                         <option value="">—</option>
-                        {deskSlots.map((s) => (
+                        {data.slots.map((s) => (
                           <option key={s.id} value={s.id}>
                             {stamp(s.starts_at)} · {s.name}{' '}
                             {s.channel === 'reserved_walk_in' ? reserved : ''}

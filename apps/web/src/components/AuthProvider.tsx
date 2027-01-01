@@ -30,27 +30,28 @@ const AuthContext = createContext<AuthContextValue>({
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, storeSession] = useState<SessionInfo | null>(null);
-  const epoch = useRef(0);
-  const setSession = useCallback((next: SessionInfo | null) => {
-    epoch.current++;
-    storeSession(next);
-    setLoading(false);
-    if (next) setOffline(false);
-  }, []);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
 
+  const version = useRef(0);
+  const sync = useRef<BroadcastChannel | null>(null);
+  const setSession = useCallback((value: SessionInfo | null) => {
+    version.current++;
+    storeSession(value);
+    setLoading(false);
+    setOffline(false);
+    sync.current?.postMessage('refresh');
+  }, []);
+
   const refresh = useCallback(async () => {
-    const attempt = ++epoch.current;
+    const ticket = ++version.current;
     try {
-      const data = await apiFetch<SessionInfo>('/sessions/current', {
-        signal: AbortSignal.timeout(8000),
-      });
-      if (attempt !== epoch.current) return;
+      const data = await apiFetch<SessionInfo>('/sessions/current', { signal: AbortSignal.timeout(8000) });
+      if (version.current !== ticket) return;
       storeSession(data);
       setOffline(false);
     } catch (err) {
-      if (attempt !== epoch.current) return;
+      if (version.current !== ticket) return;
       if (err instanceof ApiClientError && err.status === 401) {
         storeSession(null);
         setOffline(false);
@@ -58,21 +59,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setOffline(true);
       }
     } finally {
-      if (attempt === epoch.current) setLoading(false);
+      if (version.current === ticket) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void refresh();
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) void refresh(); };
+    window.addEventListener('pageshow', onShow);
+    if (typeof BroadcastChannel !== 'undefined') {
+      sync.current = new BroadcastChannel('cliniflow-session');
+      sync.current.onmessage = () => void refresh();
+    }
+    return () => {
+      window.removeEventListener('pageshow', onShow);
+      sync.current?.close();
+      sync.current = null;
+    };
   }, [refresh]);
 
   useEffect(() => {
-    const onOffline = () => {
-      epoch.current++;
-      setLoading(false);
-      setOffline(true);
-    };
+    const onOffline = () => setOffline(true);
     const onOnline = () => {
+      setOffline(false);
       void refresh();
     };
     window.addEventListener('offline', onOffline);
@@ -83,14 +92,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
 
-  useEffect(() => {
-    if (!offline) return;
-    const timer = setInterval(() => {
-      if (navigator.onLine) void refresh();
-    }, 10000);
-    return () => clearInterval(timer);
-  }, [offline, refresh]);
-
   const logout = useCallback(async () => {
     if (!session) return;
     try {
@@ -99,11 +100,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         csrfToken: session.csrfToken,
       });
       setSession(null);
-    } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) setSession(null);
-      else setOffline(true);
+    } catch {
+      await refresh();
     }
-  }, [session, setSession]);
+  }, [session, refresh, setSession]);
 
   return (
     <AuthContext.Provider

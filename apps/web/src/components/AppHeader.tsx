@@ -11,6 +11,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { SUPPORTED_LOCALES, t, type Locale } from '@cliniflow/contracts';
+import { ThemeSwitch } from './ThemeSwitch';
 import { useAuth } from './AuthProvider';
 
 export function AppHeader({ locale }: { locale: Locale }) {
@@ -30,6 +31,12 @@ export function AppHeader({ locale }: { locale: Locale }) {
     router.push(`/${segments.join('/')}${qs ? `?${qs}` : ''}`);
   }
 
+  const nowTime = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+
   return (
     <>
       <a
@@ -43,7 +50,7 @@ export function AppHeader({ locale }: { locale: Locale }) {
           role="alert"
           className="bg-[#fbecef] text-[#a12631] border-b border-[#a12631]/20 px-4 py-2 text-center text-sm font-semibold"
         >
-          {t(locale, 'offline')}
+          {t(locale, 'offline', { time: nowTime })}
         </div>
       )}
       <header
@@ -112,6 +119,7 @@ export function AppHeader({ locale }: { locale: Locale }) {
             })}
           </nav>
           <div className="tools">
+            <ThemeSwitch locale={locale} />
             <label className="locale">
               <Globe2 size={17} aria-hidden />
               <select
@@ -131,7 +139,6 @@ export function AppHeader({ locale }: { locale: Locale }) {
                 type="button"
                 className="cf-btn-secondary"
                 title={session.user.identifier}
-                disabled={offline}
                 onClick={() => void logout()}
               >
                 <LogOut size={16} aria-hidden />
@@ -139,22 +146,10 @@ export function AppHeader({ locale }: { locale: Locale }) {
                 <span className="sr-only">{session.user.identifier}</span>
               </button>
             ) : (
-              <>
-                <Link
-                  className="text-sm font-semibold text-blue-700"
-                  href={'/' + locale + '/signup'}
-                >
-                  {
-                    { ar: 'تسجيل جديد', fr: 'Inscription', en: 'Sign up' }[
-                      locale
-                    ]
-                  }
-                </Link>
-                <Link className="cf-btn-primary" href={`/${locale}/login`}>
-                  <UserRound size={16} aria-hidden />
-                  {t(locale, 'navLogin')}
-                </Link>
-              </>
+              <Link className="cf-btn-primary" href={`/${locale}/login`}>
+                <UserRound size={16} aria-hidden />
+                {t(locale, 'navLogin')}
+              </Link>
             )}
           </div>
         </div>

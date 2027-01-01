@@ -12,6 +12,7 @@ export async function resetTestDatabase(
   connectionString?: string,
   options?: { seed?: boolean },
 ): Promise<void> {
+  if (process.env.NODE_ENV === 'production') throw new Error('Refusing test reset in production.');
   const url = connectionString ?? process.env.TEST_DATABASE_MIGRATION_URL;
   if (!url) {
     throw new Error('TEST_DATABASE_MIGRATION_URL is required.');
@@ -19,9 +20,9 @@ export async function resetTestDatabase(
 
   const parsed = new URL(url);
   const dbName = parsed.pathname.replace(/^\//, '');
-  if (!dbName.endsWith('_test')) {
+  if (!dbName.endsWith('_test') || !['127.0.0.1','localhost','[::1]'].includes(parsed.hostname)) {
     throw new Error(
-      `Refusing to reset database "${dbName}": only databases ending with "_test" may be reset.`,
+      `Refusing to reset database "${dbName}": only local databases ending with "_test" may be reset.`,
     );
   }
 

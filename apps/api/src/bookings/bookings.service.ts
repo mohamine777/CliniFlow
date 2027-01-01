@@ -28,8 +28,6 @@ export class BookingsService {
     input: CreateBookingInput,
     idemKey: string,
     desk?: { clinicId: string; patientId: string; source: 'phone' | 'walk_in' },
-    move?: { id: string; revision: number },
-    offer?: string,
   ): Promise<{ status: number; body: BookingResponse }> {
     if (!idemKey || idemKey.trim().length < 4 || idemKey.length > 128) {
       throw new ApiException(
@@ -51,13 +49,9 @@ export class BookingsService {
       throw new ApiException(403, ERROR_CODES.FORBIDDEN);
     const routeKey = desk
       ? 'POST /clinics/' + desk.clinicId + '/bookings'
-      : move
-        ? CREATE_ROUTE_KEY + '/' + move.id + '/reschedule'
-        : offer
-          ? 'claim/' + offer
-          : CREATE_ROUTE_KEY;
+      : CREATE_ROUTE_KEY;
     const payloadDigest = this.auth.digestPayload(
-      desk ? { ...input, ...desk } : move ? { ...input, ...move } : input,
+      desk ? { ...input, ...desk } : input,
     );
     const now = this.db.clock.now();
 
@@ -160,67 +154,6 @@ export class BookingsService {
             };
           }
 
-          // Moving releases the old capacity inside this transaction only.
-          let previousPatient: string | undefined;
-          if (move) {
-            await client.query(
-              "SELECT set_config('app.role_context','patient',true)",
-            );
-            const old = (
-              await client.query(
-                `SELECT a.slot_id,a.patient_id,a.service_id,a.status,a.starts_at,a.revision
-             FROM appointments a JOIN patient_links l ON l.patient_id=a.patient_id AND l.clinic_id=a.clinic_id
-             WHERE a.id=$1 AND a.clinic_id=$2 AND l.user_id=$3 AND l.scope='self' AND l.revoked_at IS NULL FOR UPDATE OF a`,
-                [move.id, clinicId, session.userId],
-              )
-            ).rows[0];
-            if (!old) throw new ApiException(404, 'NOT_FOUND');
-            if (
-              old.status !== 'confirmed' ||
-              old.revision !== move.revision ||
-              old.starts_at <= now ||
-              old.service_id !== input.serviceId ||
-              old.slot_id === input.slotId
-            )
-              throw new ApiException(409, 'REVISION_CONFLICT');
-            previousPatient = old.patient_id;
-            for (const sid of [old.slot_id, input.slotId].sort())
-              await client.query(
-                'SELECT pg_advisory_xact_lock(hashtextextended($1,6))',
-                [sid],
-              );
-            await client.query(
-              "UPDATE appointments SET status='moved',revision=revision+1 WHERE id=$1",
-              [move.id],
-            );
-            await client.query(
-              'UPDATE reservations SET active=false WHERE appointment_id=$1 AND active',
-              [move.id],
-            );
-            await client.query('SELECT advance_wait($1,$2)', [
-              old.slot_id,
-              now,
-            ]);
-            await client.query(
-              "SELECT set_config('app.role_context','booking',true)",
-            );
-          }
-          await client.query('SELECT advance_wait($1,$2)', [input.slotId, now]);
-          if (offer) {
-            const result = await client.query(
-              `UPDATE wait_entries SET state='claimed' WHERE id=$1 AND user_id=$2 AND slot_id=$3 AND service_id=$4 AND state='offered' AND until_at>$5`,
-              [offer, session.userId, input.slotId, input.serviceId, now],
-            );
-            if (!result.rowCount)
-              throw new ApiException(409, 'REVISION_CONFLICT');
-          } else if (
-            (
-              await client.query('SELECT wait_blocked($1) AS held', [
-                input.slotId,
-              ])
-            ).rows[0].held
-          )
-            throw new ApiException(409, 'SLOT_TAKEN');
           // Lock shift FIRST, then slot (deterministic lock order per DATABASE.md)
           const shiftRes = await client.query<{
             id: string;
@@ -290,7 +223,7 @@ export class BookingsService {
             room_code: string;
           }>(
             `SELECT sv.id, sv.name_en, sv.price_centimes,
-                    c.name AS clinic_name, coalesce(a.public_name,p.display_name) AS doctor_name,
+                    c.name AS clinic_name, p.display_name AS doctor_name,
                     p.id AS practitioner_id, a.ticket_prefix, r.code AS room_code
              FROM services sv
              JOIN affiliations a ON a.id = sv.affiliation_id AND a.clinic_id = sv.clinic_id
@@ -353,8 +286,17 @@ export class BookingsService {
             if (!person.rowCount)
               throw new ApiException(404, ERROR_CODES.NOT_FOUND);
             patientId = desk.patientId;
-          } else if (previousPatient) {
-            patientId = previousPatient;
+          } else if (input.familyMemberId) {
+            const family = (await client.query('SELECT id,name FROM care_family WHERE id=$1 AND owner_id=$2 FOR UPDATE',[input.familyMemberId,session.userId])).rows[0];
+            if(!family) throw new ApiException(404, ERROR_CODES.NOT_FOUND);
+            const mapping=(await client.query('SELECT patient_id FROM care_family_map WHERE family_id=$1 AND clinic_id=$2',[family.id,clinicId])).rows[0];
+            if(mapping) patientId=mapping.patient_id;
+            else {
+              patientId=crypto.randomUUID();
+              await client.query('INSERT INTO patients(id,clinic_id,local_number,full_name) VALUES($1,$2,$3,$4)',[patientId,clinicId,'WEB-'+crypto.randomUUID().slice(0,8).toUpperCase(),family.name]);
+              await client.query("INSERT INTO patient_links(id,clinic_id,patient_id,user_id,scope) VALUES(gen_random_uuid(),$1,$2,$3,'delegated')",[clinicId,patientId,session.userId]);
+              await client.query('INSERT INTO care_family_map(family_id,clinic_id,patient_id) VALUES($1,$2,$3)',[family.id,clinicId,patientId]);
+            }
           } else {
             const linkRes = await client.query<{ patient_id: string }>(
               `SELECT patient_id FROM patient_links
@@ -453,11 +395,11 @@ export class BookingsService {
             `INSERT INTO appointments (
                id, clinic_id, patient_id, shift_id, slot_id, service_id,
                source, status, booked_by_user_id, starts_at, ends_at,
-               revision, fee_centimes_snapshot, ticket_number, moved_from
+               revision, fee_centimes_snapshot, ticket_number
              ) VALUES (
                $1, $2, $3, $4, $5, $6,
                $12, 'confirmed', $7, $8::timestamptz, $9::timestamptz,
-               1, $10, $11, $13
+               1, $10, $11
              )`,
             [
               appointmentId,
@@ -472,20 +414,9 @@ export class BookingsService {
               svc.price_centimes,
               ticketNumber,
               desk?.source ?? 'online',
-              move?.id ?? null,
             ],
           );
 
-          if (move)
-            await client.query(
-              `INSERT INTO audit_events(id,actor_user_id,clinic_id,object_type,object_id,action,metadata) VALUES(gen_random_uuid(),$1,$2,'appointment',$3,'booking.moved',$4)`,
-              [
-                session.userId,
-                clinicId,
-                move.id,
-                { replacement: appointmentId },
-              ],
-            );
           // Active reservations for practitioner and room (btree_gist backstop)
           await client.query(
             `INSERT INTO reservations (id, resource_id, clinic_id, appointment_id, start_at, end_at, kind, active)
@@ -602,13 +533,16 @@ export class BookingsService {
           fee_centimes_snapshot: number;
           ticket_number: string;
           revision: number;
+          patient_name: string;
+          paid: boolean;
         }>(
           `SELECT
              ap.id, ap.status, ap.starts_at, ap.ends_at, sh.time_zone,
-             c.name AS clinic_name, coalesce(a.public_name,p.display_name) AS doctor_name,
+             c.name AS clinic_name, p.display_name AS doctor_name,
              sv.name_en AS service_name, r.code AS room_code,
-             ap.fee_centimes_snapshot, ap.ticket_number, ap.revision
+             ap.fee_centimes_snapshot, ap.ticket_number, ap.revision, patient.full_name AS patient_name, care_paid(ap.id) AS paid
            FROM appointments ap
+           JOIN patients patient ON patient.id=ap.patient_id AND patient.clinic_id=ap.clinic_id
            JOIN shifts sh ON sh.id = ap.shift_id AND sh.clinic_id = ap.clinic_id
            JOIN rooms r ON r.id = sh.room_id AND r.clinic_id = ap.clinic_id
            JOIN services sv ON sv.id = ap.service_id AND sv.clinic_id = ap.clinic_id
@@ -631,6 +565,8 @@ export class BookingsService {
           feeCentimes: Number(r.fee_centimes_snapshot),
           ticketNumber: r.ticket_number,
           revision: Number(r.revision),
+          patientName: r.patient_name,
+          paid: r.paid,
         }));
       },
     );
@@ -719,7 +655,7 @@ export class BookingsService {
         }>(
           `SELECT
              ap.id, ap.clinic_id, ap.status, ap.starts_at, ap.ends_at, sh.time_zone,
-             c.name AS clinic_name, coalesce(a.public_name,p.display_name) AS doctor_name,
+             c.name AS clinic_name, p.display_name AS doctor_name,
              sv.name_en AS service_name, r.code AS room_code,
              ap.fee_centimes_snapshot, ap.ticket_number, ap.revision
            FROM appointments ap
@@ -767,6 +703,9 @@ export class BookingsService {
           );
         }
 
+        if ((await client.query('SELECT care_paid($1) AS paid',[bookingId])).rows[0]?.paid) {
+          throw new ApiException(HttpStatus.CONFLICT, ERROR_CODES.CANNOT_CANCEL_STARTED, 'Payment recorded; contact the clinic');
+        }
         const newRevision = appt.revision + 1;
         await client.query(
           `UPDATE appointments
@@ -787,10 +726,6 @@ export class BookingsService {
            SET active = false
            WHERE clinic_id = $1 AND appointment_id = $2 AND active = true`,
           [appt.clinic_id, bookingId],
-        );
-        await client.query(
-          'SELECT advance_wait(slot_id,$2) FROM appointments WHERE id=$1',
-          [bookingId, now],
         );
 
         await client.query(

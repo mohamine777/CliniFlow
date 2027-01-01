@@ -43,7 +43,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
                 ? ERROR_CODES.SLOT_TAKEN
                 : status === HttpStatus.TOO_MANY_REQUESTS
                   ? ERROR_CODES.RATE_LIMITED
-                  : ERROR_CODES.VALIDATION_ERROR;
+                  : status >= 500 ? ERROR_CODES.INTERNAL_ERROR : ERROR_CODES.VALIDATION_ERROR;
       const body: ApiErrorBody = { code, requestId };
       res.status(status).json(body);
       return;

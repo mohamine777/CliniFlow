@@ -1,0 +1,118 @@
+waiting for server to start.... done
+server started
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 audit:full
+> node tests/audit/run-full.mjs
+
+
+===== production build =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 build
+> npm --workspace=@cliniflow/contracts run build && npm --workspace=@cliniflow/db run build && npm --workspace=@cliniflow/api run build && npm --workspace=@cliniflow/web run build
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/db@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/web@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 6.3s
+   Linting and checking validity of types ...
+
+ ⚠ The Next.js plugin was not detected in your ESLint configuration. See https://nextjs.org/docs/app/api-reference/config/eslint#migrating-existing-config
+
+Failed to compile.
+
+./src/components/ThemeSwitch.tsx
+7:168  Error: Empty block statement.  no-empty
+9:321  Error: Empty block statement.  no-empty
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/app/api-reference/config/eslint#disabling-rules
+npm error Lifecycle script `build` failed with error:
+npm error code 1
+npm error path /workspace/scratch/9d5d98d7d2f8/audit-release/CliniFlow/apps/web
+npm error workspace @cliniflow/web@0.1.0
+npm error location /workspace/scratch/9d5d98d7d2f8/audit-release/CliniFlow/apps/web
+npm error command failed
+npm error command sh -c next build
+===== production build EXIT 1 =====
+
+===== lint =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 lint
+> eslint packages apps tests --max-warnings=0
+
+
+/workspace/scratch/9d5d98d7d2f8/audit-release/CliniFlow/apps/web/src/components/ThemeSwitch.tsx
+  7:168  error  Empty block statement  no-empty
+  9:321  error  Empty block statement  no-empty
+
+/workspace/scratch/9d5d98d7d2f8/audit-release/CliniFlow/tests/audit/run-full.mjs
+  30:78  error  Empty block statement  no-empty
+
+✖ 3 problems (3 errors, 0 warnings)
+
+===== lint EXIT 1 =====
+
+===== typecheck =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 typecheck
+> npm --workspace=@cliniflow/contracts run typecheck && npm --workspace=@cliniflow/db run typecheck && npm --workspace=@cliniflow/api run typecheck && npm --workspace=@cliniflow/web run typecheck && npm --workspace=@cliniflow/tests-e2e run typecheck
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/db@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/web@0.1.0 typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/tests-e2e@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+===== typecheck EXIT 0 =====
+===== all runtime tests SKIPPED: build failed =====
+
+===== SUITE COMMAND SUMMARY =====
+production build: FAIL (exit 1)
+lint: FAIL (exit 1)
+typecheck: PASS
+all runtime tests: SKIPPED
+Commands: 4 passed: 1 failed: 2 skipped: 1
+waiting for server to shut down.... done
+server stopped

@@ -1,0 +1,52 @@
+waiting for server to start.... done
+server started
+Reset isolated test database: cliniflow_target_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Applied migration: 0015_login_rate_limit.sql
+Applied migration: 0016_doctor_retirement.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+DEL-01a role, other clinic, confirmation, password, CSRF and shared doctor protections: PASS
+DEL-01b future schedule and nonterminal visit block deletion; canceled visit retained: PASS
+DEL-01c outstanding surgery alone blocks deletion; cancellation releases it: PASS
+DEL-01d DB account, credentials, roles, profile/photo, sessions, OTP and request keys removed; patient and financial records unchanged: PASS
+DEL-01e both sessions and old credentials rejected; public profile and appointment availability removed; repeated deletion rejected: PASS
+✔ DEL-01: authorized doctor account deletion, dependent records, revocation and safety guards (1188.503133ms)
+SEC-01a concurrent alias HTTP statuses: 401,429,401,429,401,401,401,429,401,401,429,401
+SEC-01a no forbidden sessions, stored count=8, expiry and success reset verified
+✔ SEC-01a: parallel login failures share durable email/phone account budget; correct password locked, expiry and success reset (498.801505ms)
+SEC-01b unknown email case aliases: 8 x 401 then 429; no session
+✔ SEC-01b: non-existent account also limited, canonical email shares budget (282.58662ms)
+SEC-02 other doctor HTTP: 404 shift rows before/after: 0 0
+SEC-02 own doctor HTTP: 201
+✔ SEC-02: physician cannot create shifts for a different physician; no DB change (65.859547ms)
+SEC-03b role: cliniflow_app superuser: false bypass RLS: false
+SEC-03b wrong DB password rejected
+✔ SEC-03b: application authenticates with configured password and limited role (18.210533ms)
+SEC-01c 120 separate identifiers, 121st HTTP 429 despite spoofed forwarding header; expiry restores login
+✔ SEC-01c: source budget limits password spraying and ignores spoofed forwarding headers (3460.354546ms)
+SEC-01d RLS denies access to counters outside auth context
+✔ SEC-01d: throttle rows hidden from non-auth application contexts (9.363929ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5713.84192
+waiting for server to shut down.... done
+server stopped

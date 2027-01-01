@@ -1,0 +1,7 @@
+Emerald Secure (0016) -> Production Candidate (0017): 57 UI source files byte-identical = True
+17 original SQL files byte-identical = True
+Screenshot comparisons (RGB 1440x980, fresh synthetic fixtures; mean absolute channel difference on 0–255 scale):
+auth-fr.png: (1440, 980) -> (1440, 980); mean difference 0.000000; differing pixel bounds=None
+booking-fr.png: (1440, 980) -> (1440, 980); mean difference 0.000000; differing pixel bounds=None
+home-fr.png: (1440, 980) -> (1440, 980); mean difference 0.000000; differing pixel bounds=None
+visits-fr.png: (1440, 980) -> (1440, 980); mean difference 0.000000; differing pixel bounds=None

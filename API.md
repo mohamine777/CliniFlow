@@ -27,37 +27,7 @@ confirmed → waiting → called → consulting → completed. Arrival timestamp
 ## Events
 Public queue.called payload example {"sequence":41,"number":"C-024","room":"04","status":"called"}. Private booking.changed and doctor.state_changed are separately authorized. Never send a full visit object to the display.
 
-## Implemented M3 endpoints
-- GET C/queue returns doctor states and role-scoped visits. POST C/queue/state accepts state available, off, delayed, break or operating. Consulting is derived from the active visit. POST C/queue/next takes expected (head visit UUID). Changed heads and competing claims return 409.
-- POST C/visits/{id}/actions takes revision and action. Options are recall, start, complete, approve, decline, defer, no_show and reinstate. The last five require reason. Queue actions check revision or expected head instead of caching responses by Idempotency-Key. Refresh after conflicts.
-- GET /me/queue/{id} returns status, priority and ahead (nullable). POST /me/queue/{id}/request accepts an empty object from the linked patient.
-- POST C/display/pair takes a boolean revoke. With false, the administrator receives clinic UUID and an opaque key separated by a dot. Send only the key in X-Screen-Key on GET C/display/snapshot, without staff cookies. Response is an array of current public calls, newest sequence first. The screen polls two seconds after each response, clears on failure and suppresses speech on first connection or recovery.
-
-## M4 billing contract
-All endpoints require active clinic membership as secretary or clinic_admin. Writes require CSRF and Idempotency-Key. An identical replay for the same clinic, action, actor and key returns the original result. A changed body conflicts. Refresh the invoice after retrying. Amounts are integer DZD centimes.
-- GET C/billing?day=YYYY-MM-DD lists completed unbilled visits, open invoices and invoices issued or paid/reversed on the selected day. Defaults to the clinic day.
-- POST C/invoices accepts appointmentId and optional discount. Nonzero discounts require admin and reason. Only one invoice per completed visit. Server snapshots the booking fee, multilingual service, clinic and patient details.
-- GET C/invoices/{id} returns a read-only statement. Status derives from balance and paid. Printing is a client action.
-- POST C/invoices/{id}/payments takes method (cash, card or transfer), amount and expectedBalance. A stale balance or excess payment returns 409. No bank data.
-- POST C/invoices/{id}/reversals is admin-only. Supply paymentId and reason to offset the entire original payment exactly once.
-- GET C/reports/daily?day=YYYY-MM-DD is admin-only. Uses a half-open clinic-local calendar day. Returns invoice count, gross, discounts, billed, received, reversed, net, outstanding at day end, payment method breakdown and activity with actor and time.
-
-## M5 clinical simulation
-- GET C/encounters lists assigned consulting/completed visits. GET C/encounters/{visit} returns permitted same-patient history in that clinic, eligible resources and selected visit surgery blocks. Suspended or unrelated staff have no chart grant.
-- POST C/encounters accepts visit, previous (0 for initial), reason for amendments and draft. Kinds: note (history, observations, assessment, plan, optional specialty), summary (summary), prescription (medication, instructions, duration). Each save appends a version. Stale revisions conflict.
-- POST C/encounters/{visit}/release accepts versionId and reviewed=true. Only the latest authored prescription or summary is eligible. POST C/encounters/{visit}/withdraw accepts document. GET /me/documents and GET /me/documents/{id} return current releases for the requesting self-linked patient. Private text is never returned by those endpoints.
-- POST C/surgeries accepts visit, plan, start (ISO with offset), minutes, preparation and cleanup (minutes), theatre, anesthesia and equipment resource IDs. The surgeon is derived from the assigned appointment. A conflict rolls back the entire block. POST C/surgeries/{id}/cancel requires reason. All mutations require session and CSRF.
-
-## M6 marketplace routes
-Authenticated sessions and CSRF for mutations. Booking, rescheduling and claim require Idempotency-Key.
-- GET/POST /clinic-requests lists authorized requests or submits name, wilaya, commune and address. POST /clinic-requests/{id}/review takes approve and reason. Only an active platform operator can review another user's pending application.
-- GET /me/bookings/{id}/options lists same-service alternatives. POST /me/bookings/{id}/reschedule requires revision, slotId and serviceId. In a single transaction, retire the old appointment, release reservations, advance the former seat and create the replacement pointing to its predecessor. Failure rolls back all changes.
-- GET /me/waitlist/slots?q= lists eligible occupied public times. POST /me/waitlist takes slotId and serviceId. POST /me/waitlist/{id}/claim or /leave acts on the caller's entry. Slot locks serialize allocation. Offers expire at the earlier of ten minutes or start time. The worker and authenticated refresh advance eligible entries.
-- GET /me/updates returns the current user's offers, reminder preference, due reminders and accepted schedule shares. POST /me/reminders takes enabled. POST /me/family takes identifier and consent=true. POST /me/family/{id} with accept=true accepts a pending invitation within 24 hours. Either party may revoke via accept=false. Family sharing creates no patient link.
-- GET C/analytics?days=30 returns daily counts for clinic admins, 1 to 90 days. Shift creation accepts mode timed_slot, numbered_shift or hybrid.
-
-## Account updates after M6
-
-- POST /api/v1/signup accepts only name, identifier, password and locale. Creates a patient identity without staff rights. POST /sessions separately to authenticate.
-- Clinic admin only, POST /api/v1/clinics/:clinic/doctors with name, identifier, specialty and fee (integer centimes). Returns membership id and a single-use code valid for 24 hours, redeemed at /api/v1/activations with the assigned identifier and a password.
-- POST /api/v1/clinics/:clinic/doctors/:membershipId accepts action reissue (pending only), edit (include name, specialty, serviceId and fee), or remove. Removal archives clinic membership, unpublishes the affiliation and closes future shifts. Outstanding visits and active future surgical reservations must be resolved first. Other clinic identities and medical records are retained.
+## Security follow-up (0015–0016)
+- `POST /api/v1/sessions`: account limit 8 attempts per 15 minutes (successful login clears the account counter), source limit 120 password login requests per 15 minutes. A denied request returns HTTP 429 with `RATE_LIMITED` and `Retry-After: 900`; it never issues a session cookie. Email and phone aliases of the same account use one account key. Unknown identifiers are also limited. Counters are persisted in `login_throttle` (keyed digest, scope, hits, window), accessible only in the auth database context. Connection source is not inferred from untrusted forwarding headers.
+- Login page's `next` accepts only same-locale `/visits`, `/admin`, or `/affiliations/<UUID>` paths; optional query and fragment retained. Any other path falls back to the signed-in role's workspace. These navigation checks do not grant API permissions.
+- `POST /api/v1/clinics/:clinicId/doctors/delete`: active clinic admin only, CSRF, admin password, exact doctor name, `permanent:true`. Returns 201 when an eligible account is deleted, 409 for conflicting references or non-eligible accounts. Login credentials, sessions, OTP challenges, personal profile/photo and memberships are removed. Historical practitioner identity, appointments, invoices, published records and audit events stay intact; the affiliation, services and resource are retired and no longer public. Shared clinic/role accounts and outstanding clinical work deliberately block deletion.

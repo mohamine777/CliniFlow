@@ -1,11 +1,19 @@
 import { z } from 'zod';
 import { SUPPORTED_LOCALES } from './constants.js';
+import { isValidWilaya } from './wilayas.js';
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 const uuidRegex =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const uuidSchema = z.string().regex(uuidRegex, 'Invalid identifier');
+
+export const wilayaSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .refine((v) => isValidWilaya(v), 'Unknown Algerian wilaya');
 
 export const loginSchema = z
   .object({
@@ -15,6 +23,66 @@ export const loginSchema = z
   })
   .strict();
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// Algerian mobile numbers use one canonical international representation.
+export function normalizeContact(raw: string): string | null {
+  const clean = raw.trim();
+  if (clean.includes('@'))
+    return z.string().email().max(160).safeParse(clean).success
+      ? clean.toLowerCase()
+      : null;
+  const phone = clean
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+    .replace(/[\s().-]/g, '');
+  const match = /^(?:0|\+213|00213)([567]\d{8})$/.exec(phone);
+  return match ? '+213' + match[1] : null;
+}
+export const contactSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(160)
+  .transform((s, ctx) => {
+    const contact = normalizeContact(s);
+    if (contact) return contact;
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid contact' });
+    return z.NEVER;
+  });
+export const otpRequestSchema = z
+  .object({
+    contact: contactSchema.refine(v => v.includes('@')),
+    purpose: z.enum(['register', 'reset']),
+    locale: z.enum(SUPPORTED_LOCALES),
+  })
+  .strict();
+export const passwordResetSchema = z
+  .object({
+    contact: contactSchema.refine(v => v.includes('@')),
+    code: z.string().regex(/^\d{6}$/),
+    password: z.string().min(8).max(128),
+  })
+  .strict();
+export const registerPatientSchema = z
+  .object({
+    displayName: z.string().trim().min(2).max(120),
+    contact: contactSchema.refine(v => v.includes('@')),
+    phone: contactSchema.refine(v => v.startsWith('+213')),
+    code: z.string().regex(/^\d{6}$/),
+    password: z.string().min(8).max(128),
+    preferredLocale: z.enum(SUPPORTED_LOCALES).default('ar'),
+    preferredWilaya: wilayaSchema.optional(),
+  })
+  .strict();
+export type RegisterPatientInput = z.infer<typeof registerPatientSchema>;
+
+export const updateProfileSchema = z
+  .object({
+    displayName: z.string().trim().min(2).max(120).optional(),
+    preferredLocale: z.enum(SUPPORTED_LOCALES).optional(),
+    preferredWilaya: wilayaSchema.nullable().optional(),
+  })
+  .strict();
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export const directoryQuerySchema = z
   .object({
@@ -40,6 +108,7 @@ export const createBookingSchema = z
   .object({
     slotId: z.string().min(1).max(100),
     serviceId: z.string().min(1).max(100),
+    familyMemberId: z.string().uuid().optional(),
   })
   .strict();
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
@@ -61,7 +130,6 @@ export const createShiftSchema = z
     endsAt: z.string().datetime({ offset: true }),
     durationMinutes: z.number().int().min(5).max(180),
     cap: z.number().int().min(1).max(200),
-    mode: z.enum(['timed_slot','hybrid','numbered_shift']).default('timed_slot'),
     weeks: z.number().int().min(1).max(12).default(1),
     replaceId: uuidSchema.optional(),
     reservedCount: z.number().int().min(0).max(100).default(0),
@@ -104,6 +172,8 @@ export const bookingResponseSchema = z
     feeCentimes: z.number().int(),
     ticketNumber: z.string(),
     revision: z.number().int(),
+    patientName: z.string().optional(),
+    paid: z.boolean().optional(),
   })
   .strict();
 export type BookingResponse = z.infer<typeof bookingResponseSchema>;

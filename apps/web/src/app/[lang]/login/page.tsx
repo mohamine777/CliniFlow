@@ -1,25 +1,9 @@
 import { Suspense } from 'react';
 import { isSupportedLocale, t } from '@cliniflow/contracts';
 import { notFound } from 'next/navigation';
-import { LoginClient } from '@/components/LoginClient';
-
-export default async function LoginPage({
-  params,
-}: {
-  params: Promise<{ lang: string }>;
-}) {
-  const { lang } = await params;
-  if (!isSupportedLocale(lang)) notFound();
-
-  return (
-    <Suspense
-      fallback={
-        <div className="cf-card p-8 text-center text-[var(--cf-muted)]">
-          {t(lang, 'loading')}
-        </div>
-      }
-    >
-      <LoginClient locale={lang} />
-    </Suspense>
-  );
+import { AuthAccess } from '@/components/AuthAccess';
+export default async function Page({params}:{params:Promise<{lang:string}>}){
+ const {lang}=await params;
+ if(!isSupportedLocale(lang))notFound();
+ return <Suspense fallback={<p role="status">{t(lang,'loading')}</p>}><AuthAccess locale={lang} active="login"/></Suspense>;
 }

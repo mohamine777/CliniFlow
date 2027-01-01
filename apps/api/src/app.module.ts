@@ -1,7 +1,5 @@
-import {SignupController,DoctorsController} from './clinics/accounts.controller.js';
-import {MarketController} from './clinics/market.controller.js';
-import {ClinicalController,DocumentsController} from './clinics/clinical.controller.js';
-import {BillingController} from './clinics/billing.controller.js';
+import { CareStaffController,CarePatientController,CarePublicController } from './clinics/care.controller.js';
+import { ReminderService } from './clinics/reminder.service.js';
 import {LiveController,PersonalQueueController} from './clinics/live.controller.js';
 import {OperationsController,ActivationController,TicketsController} from './clinics/operations.controller.js';
 import { Module } from '@nestjs/common';
@@ -18,10 +16,7 @@ import { ClinicsController } from './clinics/clinics.controller.js';
 
 @Module({
   controllers: [
-SignupController,DoctorsController,
-MarketController,
-ClinicalController,DocumentsController,
-BillingController,
+    CareStaffController,CarePatientController,CarePublicController,
 LiveController,PersonalQueueController,
     OperationsController, ActivationController,TicketsController,
     HealthController,
@@ -31,6 +26,7 @@ LiveController,PersonalQueueController,
     ClinicsController,
   ],
   providers: [
+    ReminderService,
     DbService,
     AuthService,
     SessionGuard,

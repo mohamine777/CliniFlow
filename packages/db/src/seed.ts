@@ -63,16 +63,16 @@ export async function runSeed(connectionString?: string): Promise<void> {
 
     // Users (synthetic only)
     const users = [
-      { id: DEMO_IDS.users.adminA, ident: 'adminA', name: 'Admin Demo Atlas', locale: 'fr' },
-      { id: DEMO_IDS.users.adminB, ident: 'adminB', name: 'Admin Demo Horizon', locale: 'fr' },
-      { id: DEMO_IDS.users.receptionA, ident: 'receptionA', name: 'Réception Atlas', locale: 'ar' },
-      { id: DEMO_IDS.users.doctorD1, ident: 'doctorD1', name: 'Dr. Demo Mansour (Cardio)', locale: 'fr' },
-      { id: DEMO_IDS.users.doctorD2, ident: 'doctorD2', name: 'Dr. Demo Benali (Dental)', locale: 'ar' },
-      { id: DEMO_IDS.users.patientOne, ident: 'patientOne', name: 'Patient Synthétique 1', locale: 'ar' },
-      { id: DEMO_IDS.users.patientTwo, ident: 'patientTwo', name: 'Patient Synthétique 2', locale: 'fr' },
-      { id: DEMO_IDS.users.operator, ident: 'operator', name: 'Platform Operator Demo', locale: 'en' },
-      { id: DEMO_IDS.users.synthOne, ident: 'synthOne', name: 'Existing Demo Visitor 1', locale: 'ar' },
-      { id: DEMO_IDS.users.synthTwo, ident: 'synthTwo', name: 'Existing Demo Visitor 2', locale: 'ar' },
+      { id: DEMO_IDS.users.adminA, ident: 'adminA', name: 'Nabil Mansouri', locale: 'fr' },
+      { id: DEMO_IDS.users.adminB, ident: 'adminB', name: 'Salima Boudiaf', locale: 'fr' },
+      { id: DEMO_IDS.users.receptionA, ident: 'receptionA', name: 'Imane Haddad', locale: 'ar' },
+      { id: DEMO_IDS.users.doctorD1, ident: 'doctorD1', name: 'Dr Amine Bensalem', locale: 'fr' },
+      { id: DEMO_IDS.users.doctorD2, ident: 'doctorD2', name: 'Dr Yasmine Belkacem', locale: 'ar' },
+      { id: DEMO_IDS.users.patientOne, ident: 'patientOne', name: 'Mehdi Benyoucef', locale: 'ar' },
+      { id: DEMO_IDS.users.patientTwo, ident: 'patientTwo', name: 'Lina Aït Saïd', locale: 'fr' },
+      { id: DEMO_IDS.users.operator, ident: 'operator', name: 'Riad Amrani', locale: 'en' },
+      { id: DEMO_IDS.users.synthOne, ident: 'synthOne', name: 'Karim Bouziane', locale: 'ar' },
+      { id: DEMO_IDS.users.synthTwo, ident: 'synthTwo', name: 'Nadia Cherif', locale: 'ar' },
     ];
 
     for (const u of users) {
@@ -102,8 +102,8 @@ export async function runSeed(connectionString?: string): Promise<void> {
     await client.query(
       `INSERT INTO clinics (id, slug, name, publication_status, time_zone, wilaya, commune, address)
        VALUES
-         ($1, 'clinique-demo-atlas', 'Clinique Démo Atlas', 'published', 'Africa/Algiers', 'Tissemsilt', 'Tissemsilt', 'Rue de démonstration 12, Tissemsilt'),
-         ($2, 'clinique-demo-horizon', 'Clinique Démo Horizon', 'published', 'Africa/Algiers', 'Oran', 'Oran', 'Boulevard de démonstration 44, Oran')
+         ($1, 'clinique-demo-atlas', 'Clinique Atlas Santé', 'published', 'Africa/Algiers', 'Tissemsilt', 'Tissemsilt', 'Rue de démonstration 12, Tissemsilt'),
+         ($2, 'clinique-demo-horizon', 'Clinique El Bahia', 'published', 'Africa/Algiers', 'Oran', 'Oran', 'Boulevard de démonstration 44, Oran')
        ON CONFLICT (id) DO UPDATE SET
          publication_status = EXCLUDED.publication_status`,
       [DEMO_IDS.clinics.A, DEMO_IDS.clinics.B],
@@ -154,8 +154,8 @@ export async function runSeed(connectionString?: string): Promise<void> {
     await client.query(
       `INSERT INTO practitioners (id, user_id, display_name, languages)
        VALUES
-         ($1, $3, 'Dr. Demo Mansour', ARRAY['ar','fr']),
-         ($2, $4, 'Dr. Demo Benali', ARRAY['ar','fr','en'])
+         ($1, $3, 'Dr Amine Bensalem', ARRAY['ar','fr']),
+         ($2, $4, 'Dr Yasmine Belkacem', ARRAY['ar','fr','en'])
        ON CONFLICT (id) DO NOTHING`,
       [
         DEMO_IDS.practitioners.D1,
@@ -232,11 +232,11 @@ export async function runSeed(connectionString?: string): Promise<void> {
     await client.query(
       `INSERT INTO patients (id, clinic_id, local_number, full_name, phone)
        VALUES
-         ($1, $6, 'ATL-001', 'Synthetic Visitor 1', NULL),
-         ($2, $6, 'ATL-002', 'Synthetic Visitor 2', NULL),
-         ($3, $6, 'ATL-003', 'Patient Demo One', NULL),
-         ($4, $6, 'ATL-004', 'Patient Demo Two', NULL),
-         ($5, $7, 'HOR-001', 'Private Clinic B Patient', NULL)
+         ($1, $6, 'ATL-001', 'Karim Bouziane', NULL),
+         ($2, $6, 'ATL-002', 'Nadia Cherif', NULL),
+         ($3, $6, 'ATL-003', 'Mehdi Benyoucef', NULL),
+         ($4, $6, 'ATL-004', 'Lina Aït Saïd', NULL),
+         ($5, $7, 'HOR-001', 'Samira Khelifi', NULL)
        ON CONFLICT (id) DO NOTHING`,
       [
         DEMO_IDS.patients.A_synth1,
@@ -418,7 +418,6 @@ export async function runSeed(connectionString?: string): Promise<void> {
       );
     }
 
-    await client.query('SELECT install_demo_theatre()');
     await client.query('COMMIT');
     console.log(`Seed complete (synthetic demo, visitDay=${visitDay}).`);
   } catch (err) {

@@ -1,10 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
-import type { ZodType, ZodTypeDef } from 'zod';
+import type { ZodType } from 'zod';
 import { ERROR_CODES } from '@cliniflow/contracts';
 import { ApiException } from './api-error.js';
 
 export function parseOrThrow<T>(
-  schema: ZodType<T, ZodTypeDef, unknown>,
+  schema: ZodType<T, unknown>,
   raw: unknown,
 ): T {
   const result = schema.safeParse(raw);

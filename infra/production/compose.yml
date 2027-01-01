@@ -1,0 +1,128 @@
+# Single-host production candidate; no public PostgreSQL, API or web ports.
+# Supply a private .env.production and independently validated TLS certificate.
+name: cliniflow-production
+x-app: &app
+  image: cliniflow-local:emerald-production-candidate
+  build:
+    context: ../..
+    dockerfile: infra/production/Dockerfile
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  stop_grace_period: 45s
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cliniflow_owner
+      POSTGRES_DB: cliniflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a generated URL-safe owner password}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      PGDATA: /var/lib/postgresql/19/docker
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cliniflow_owner -d cliniflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  migrate:
+    <<: *app
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["node","packages/db/dist/migrate.js"]
+    environment:
+      DATABASE_MIGRATION_URL: postgresql://cliniflow_owner:${POSTGRES_PASSWORD:?Set owner password}@db:5432/cliniflow
+      DATABASE_URL: postgresql://cliniflow_app:${APP_DB_PASSWORD:?Set app password}@db:5432/cliniflow
+    networks: [data]
+  api:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      db: {condition: service_healthy}
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: "4000"
+      DATABASE_URL: postgresql://cliniflow_app:${APP_DB_PASSWORD:?Set app password}@db:5432/cliniflow
+      WEB_ORIGIN: https://${CLINIFLOW_HOST:?Set canonical host}
+      TRUSTED_PROXY_IP: 172.30.91.10
+      SESSION_COOKIE_NAME: __Host-cliniflow_session
+      SESSION_TTL_HOURS: "12"
+      CSRF_SECRET: ${CSRF_SECRET:?Set a generated CSRF secret}
+      OTP_MODE: live
+      OTP_SECRET: ${OTP_SECRET:?Set a different generated OTP secret}
+      GMAIL_USER: ${GMAIL_USER:?Set Gmail sender}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:?Set Gmail app password}
+      REMINDERS_ENABLED: ${REMINDERS_ENABLED:-false}
+    networks: [ingress, data, mail]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+  web:
+    <<: *app
+    restart: unless-stopped
+    command: ["node","node_modules/next/dist/bin/next","start","apps/web","-p","3000","-H","0.0.0.0"]
+    networks: [ingress]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/ar').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+  gateway:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_healthy}
+    environment:
+      CLINIFLOW_HOST: ${CLINIFLOW_HOST:?Set canonical host}
+      NGINX_ENVSUBST_FILTER: "^CLINIFLOW_HOST$"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./secrets/tls:/etc/nginx/tls:ro
+    networks:
+      ingress: {ipv4_address: 172.30.91.10}
+      public: {}
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  provision:
+    <<: *app
+    profiles: ["ops"]
+    restart: "no"
+    command: ["node","packages/db/dist/provision-clinic.js"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      DATABASE_MIGRATION_URL: postgresql://cliniflow_owner:${POSTGRES_PASSWORD:?Set owner password}@db:5432/cliniflow
+      CLINIFLOW_PROVISION_FILE: /run/cliniflow/clinic.json
+    volumes:
+      - ./secrets/clinic.json:/run/cliniflow/clinic.json:ro
+    networks: [data]
+networks:
+  ingress:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.91.0/24}]
+  data: {internal: true}
+  mail: {}
+  public: {}
+volumes:
+  pgdata: {}

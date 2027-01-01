@@ -16,14 +16,14 @@
     "dev:api": "npm --workspace=@cliniflow/api run dev",
     "dev:web": "npm --workspace=@cliniflow/web run dev",
     "build": "npm --workspace=@cliniflow/contracts run build && npm --workspace=@cliniflow/db run build && npm --workspace=@cliniflow/api run build && npm --workspace=@cliniflow/web run build",
-    "db:generate": "npm --workspace=@cliniflow/db run generate",
     "db:migrate": "npm --workspace=@cliniflow/db run migrate",
     "db:seed": "npm --workspace=@cliniflow/db run seed",
     "db:reset:test": "npm --workspace=@cliniflow/db run reset:test",
     "lint": "eslint packages apps tests --max-warnings=0",
     "typecheck": "npm --workspace=@cliniflow/contracts run typecheck && npm --workspace=@cliniflow/db run typecheck && npm --workspace=@cliniflow/api run typecheck && npm --workspace=@cliniflow/web run typecheck && npm --workspace=@cliniflow/tests-e2e run typecheck",
     "test": "npm --workspace=@cliniflow/contracts run test && npm --workspace=@cliniflow/api run test",
-    "test:e2e": "npm --workspace=@cliniflow/tests-e2e run test"
+    "test:e2e": "npm --workspace=@cliniflow/tests-e2e run test",
+    "audit:full": "node tests/audit/run-full.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
@@ -34,5 +34,8 @@
     "globals": "^15.15.0",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.26.0"
+  },
+  "overrides": {
+    "postcss": "8.5.35"
   }
 }

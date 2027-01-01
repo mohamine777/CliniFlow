@@ -1,0 +1,462 @@
+CLINIFLOW — DASHBOARD AUDIT EVIDENCE
+Date: 2027-01-01 (Algeria)
+Scope: isolated implementation with migrations through 0014_dashboard_review.sql. Not a direct check of the Windows machine.
+Database: isolated PostgreSQL, synthetic fixtures only. API uses NestJS; browser tests use Next.js and Chromium/Playwright. SMTP is mocked; no email sent to real addresses. No production design or source changes in this audit.
+
+PASS in logs indicates assertions passed; it does not certify every UI flow, physical printing/audio, or deployment.
+
+TEST SOURCE KEY
+R = review-test.mjs (API + database checks)
+S = review-schedules.mjs (API scheduling)
+M = review-reminder.mjs (mock SMTP + database checks)
+U = review-ui.py (Chromium UI checks)
+A = audit-targeted.mjs (new API + database checks)
+All numbers cited in the audit answer are line numbers in these exact source listings.
+
+
+============================================================================
+ORIGINAL INTEGRATION + UI LOG
+============================================================================
+waiting for server to start.... done
+server started
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+ADMIN: role scope, edit doctor, revoke session, delete PASS
+SECRETARY: direct account, OTP verification and password recovery (mock mail) PASS
+DOCTOR/TV: QR arrival, queue, priority, consultation, draft/version, prescription, completion, payment, rating, surgery PASS
+PATIENT: full-shift reschedule, old QR invalidation, family isolation, paid cancellation, historical bookings, SQL privacy PASS
+GMAIL reminder worker (mock): single delivery, no medical data, duplicate suppressed PASS
+Admin FR: create/edit/delete doctor, billing page PASS
+Doctor AR: profile, photo upload, prescription printing, surgery cancellation, theme PASS
+Reception EN: patient file + account forms, finance page, clinical access hidden PASS
+Patient EN mobile: family, reschedule in full shift, dark mode and no overflow PASS
+ar all four roles and theme PASS
+fr all four roles and theme PASS
+en all four roles and theme PASS
+waiting for server to shut down.... done
+server stopped
+
+============================================================================
+SCHEDULE TEST LOG
+============================================================================
+waiting for server to start.... done
+server started
+Schedule creation, reserved walk-ins, break, cross-clinic collision, replacement, closure PASS
+waiting for server to shut down.... done
+server stopped
+
+============================================================================
+NEW TARGETED AUDIT LOG
+============================================================================
+waiting for server to start.... done
+server started
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+AUD-01 secretary create/edit/delete: database rows removed, sessions revoked, clinic authorization PASS
+AUD-02 50 specialties in API/DB with AR/FR/EN labels PASS
+AUD-03 secretary reschedule + patient cancellation: slot/revision persisted, unauthorized cancel denied, capacity released PASS
+AUD-04 ar signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+AUD-04 fr signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+AUD-04 en signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+waiting for server to shut down.... done
+server stopped
+
+============================================================================
+UNIT TEST LOG
+============================================================================
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 test
+> npm --workspace=@cliniflow/contracts run test && npm --workspace=@cliniflow/api run test
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 test
+> node --test dist/contracts.test.js
+
+✔ createBookingSchema rejects unrecognized fields (e.g., userId) (1.740667ms)
+✔ loginSchema accepts valid credentials and rejects extra keys (0.30158ms)
+✔ all locales share identical translation keys and interpolate properly (0.762598ms)
+✔ formatDzd formats centimes cleanly (16.827186ms)
+✔ ALGERIA_WILAYAS includes all 69 official wilayas with trilingual labels (2.376664ms)
+✔ OTP contacts use canonical email and Algerian mobile formats (0.580926ms)
+✔ OTP and password reset are email-only in every locale (0.570101ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 137.602441
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 test
+> node --test dist/api.unit.test.js
+
+✔ scrypt password hashing verifies matching password and rejects wrong password (96.719001ms)
+✔ clock adapter honors TEST_CLOCK_ISO in test mode and ignores it in production (0.722878ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 204.316715
+
+============================================================================
+R — review-test.mjs
+============================================================================
+001 | import {randomUUID} from 'node:crypto';
+002 | import {readFileSync} from 'node:fs';
+003 | import assert from 'node:assert/strict';
+004 | import pg from 'pg';
+005 | import {DEMO_IDS as D} from './packages/db/dist/demo-ids.js';
+006 | const db=new pg.Client({connectionString:process.env.DATABASE_MIGRATION_URL});await db.connect();
+007 | const base='http://127.0.0.1:4000/api/v1/', A='clinics/'+D.clinics.A+'/', B='clinics/'+D.clinics.B+'/',pw=process.env.DEMO_USER_PASSWORD;
+008 | async function call(path,auth,body,expected=body?201:200,headers={}){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...auth,...headers},body:body?JSON.stringify(body):undefined});let result;try{result=await r.json()}catch{result={}};assert.equal(r.status,expected,path+' -> '+r.status+' '+JSON.stringify(result));return {data:result,headers:r.headers,auth:{cookie:r.headers.get('set-cookie')?.split(';')[0],'x-csrf-token':result.csrfToken}}}
+009 | const login=async(identifier,password=pw)=>(await call('sessions',undefined,{identifier,password})).auth;
+010 | const admin=await login('adminA'),adminB=await login('adminB'),desk=await login('receptionA'),d1=await login('doctorD1'),d2=await login('doctorD2'),p1=await login('patientOne'),p2=await login('patientTwo'),op=await login('operator');
+011 | for(const a of [admin,desk,d1,d2])await call(A+'overview',a);
+012 | await call(A+'overview',p1,null,403);await call(A+'overview',op,null,403);await call(B+'overview',desk,null,403);
+013 | await call(A+'care/doctor',desk,null,403);await call(A+'care/desk',d1,null,403);
+014 | await call(A+'patients/'+D.patients.A_patientTwo,d1,null,404);
+015 | const doctor={name:'Review Physician',email:randomUUID()+'@example.test',password:randomUUID(),locale:'fr',specialty:'pediatrics',fee:200000};
+016 | const {id:mid}=(await call(A+'doctors/create',admin,doctor)).data;
+017 | const docSession=await login(doctor.email,doctor.password);
+018 | const edit={id:mid,name:doctor.name,newName:'Updated Physician',email:randomUUID()+'@example.test',password:randomUUID(),specialty:'general_medicine',fee:300000,adminPassword:pw};
+019 | const specs=(await call('directory',null)).data.filters.specialties;
+020 | const general=specs.find(s=>s.labelEn.toLowerCase().includes('general medicine'));if(general)edit.specialty=general.code;else edit.specialty='cardiology';
+021 | await call(A+'doctors/edit',desk,edit,403);await call(B+'doctors/edit',adminB,edit,409);await call(A+'doctors/edit',admin,{...edit,adminPassword:'bad'},403);
+022 | await call(A+'doctors/edit',admin,edit);
+023 | await call('sessions/current',docSession,null,401);await login(edit.email,edit.password);
+024 | const row=(await call(A+'operations',admin)).data.members.find(m=>m.id===mid);
+025 | assert.equal(row.name,edit.newName);assert.equal(row.specialty,edit.specialty);assert.equal(row.fee,edit.fee);
+026 | await call(A+'doctors/delete',admin,{id:mid,name:edit.newName,adminPassword:pw,permanent:true});
+027 | console.log('ADMIN: role scope, edit doctor, revoke session, delete PASS');
+028 | const sec={name:'Review Secretary',email:randomUUID()+'@example.test',password:randomUUID(),locale:'ar'};
+029 | const sm=(await call(A+'secretaries/create',admin,sec)).data.id;
+030 | await call(A+'secretaries/manage',admin,{action:'edit',id:sm,name:sec.name,newName:'Updated Secretary',password:randomUUID(),adminPassword:pw});
+031 | await call(A+'secretaries/manage',admin,{action:'delete',id:sm,name:'Updated Secretary',adminPassword:pw,permanent:true});
+032 | const reg=(await call(A+'patients',desk,{fullName:'Review Patient',phone:'0600000000'})).data;
+033 | const email=randomUUID()+'@example.test',pass=randomUUID(),newPass=randomUUID();
+034 | await call(A+'care/account',desk,{patientId:reg.id,email,password:pass,confirmed:true});
+035 | await call(A+'care/account',desk,{patientId:reg.id,email,password:pass,confirmed:true},409);
+036 | const direct=await login(email,pass),old=await login(email,pass);
+037 | await call('sessions/verify-email/send',direct,{locale:'fr'},202);
+038 | const mail=JSON.parse(readFileSync('/tmp/review-mail.jsonl','utf8').trim().split('\n').at(-1));const code=mail.text.match(/\b\d{6}\b/)[0];
+039 | await call('sessions/verify-email',direct,{code:'999999'===code?'111111':'999999',password:newPass},422);
+040 | await call('sessions/verify-email',direct,{code,password:newPass},200);
+041 | await call('sessions/current',old,null,401);
+042 | await call('sessions',null,{identifier:email,password:pass},401);
+043 | await login(email,newPass);
+044 | await call('me/care/reminder',direct,{enabled:true});
+045 | assert.equal((await call('me/care',direct)).data.reminder.eligible,true);
+046 | await call('sessions/otp',null,{contact:email,purpose:'reset',locale:'en'},202);
+047 | const resetMail=JSON.parse(readFileSync('/tmp/review-mail.jsonl','utf8').trim().split('\n').at(-1));
+048 | const resetCode=resetMail.text.match(/\b\d{6}\b/)[0],resetPw=randomUUID();
+049 | await call('sessions/reset-password',null,{contact:email,code:resetCode,password:resetPw},200);
+050 | await call('sessions/current',direct,null,401);
+051 | const direct2=await login(email,resetPw);
+052 | console.log('SECRETARY: direct account, OTP verification and password recovery (mock mail) PASS');
+053 | // Link synthetic patient from 09:00 to a different direct account so queue flow can use patient login.
+054 | const qEmail=randomUUID()+'@example.test',qPwd=randomUUID(),qAp=D.appointments.A_D1_0900_synth1;
+055 | await call(A+'care/account',desk,{patientId:D.patients.A_synth1,email:qEmail,password:qPwd,confirmed:true});
+056 | const queuePatient=await login(qEmail,qPwd);
+057 | const qr=(await call('tickets',queuePatient,{appointmentId:qAp})).data;
+058 | await call(A+'check-ins',desk,{token:qr.token});
+059 | await call(A+'check-ins',desk,{token:qr.token},409);
+060 | await call('me/queue/'+qAp,queuePatient);
+061 | await call('me/queue/'+qAp,p2,null,404);
+062 | await call('me/queue/'+qAp+'/request',queuePatient,{});
+063 | const readQueue=async()=>(await call(A+'queue',d1)).data.visits.find(v=>v.id===qAp);
+064 | await call(A+'visits/'+qAp+'/actions',d1,{action:'approve',revision:(await readQueue()).revision,reason:'Synthetic test'});
+065 | const paired=(await call(A+'display/pair',admin,{revoke:false})).data.code.split('.')[1];
+066 | await call(A+'queue/state',d1,{state:'available'});
+067 | await call(A+'queue/next',d1,{expected:qAp});
+068 | const tv=(await call(A+'display/snapshot',null,null,200,{'X-Screen-Key':paired})).data;
+069 | assert.equal(tv[0].number,qr.number);assert.deepEqual(Object.keys(tv[0]).sort(),['number','room','sequence','status']);
+070 | await call(A+'visits/'+qAp+'/actions',d1,{action:'start',revision:(await readQueue()).revision});
+071 | const record={appointmentId:qAp,diagnosis:'Synthetic diagnosis',notes:'PRIVATE TEST NOTE',prescription:'Synthetic prescription content',publish:false,version:0};
+072 | await call(A+'care/record',d2,record,404);
+073 | await call(A+'care/record',d1,record);
+074 | await call(A+'care/record',d1,record,409);
+075 | assert.equal((await call('me/care',queuePatient)).data.records.length,0);
+076 | await call(A+'care/record',d1,{...record,publish:true,version:1});
+077 | await call(A+'care/record',d1,{...record,publish:true,version:2},409);
+078 | const chart=(await call('me/care',queuePatient)).data;
+079 | assert(chart.records.some(r=>r.appointment_id===qAp));assert(!JSON.stringify(chart).includes('PRIVATE TEST NOTE'));
+080 | await call(A+'visits/'+qAp+'/actions',d1,{action:'complete',revision:(await readQueue()).revision});
+081 | await call(A+'care/payment',desk,{appointmentId:qAp,method:'cash'});
+082 | await call(A+'care/payment',desk,{appointmentId:qAp,method:'card'},409);
+083 | assert((await call('me/care',queuePatient)).data.invoices.some(i=>i.appointment_id===qAp));
+084 | await call('me/care/rating',queuePatient,{appointmentId:qAp,doctorScore:5,clinicScore:4});
+085 | await call('me/care/rating',queuePatient,{appointmentId:qAp,doctorScore:5,clinicScore:4},409);
+086 | await call(A+'care/profile',d1,{bio:'Review professional profile',qualifications:'Synthetic credentials',photo:''});
+087 | const pub=(await call('care/profile/'+D.affiliations.A_D1,null)).data;assert.equal(pub.bio,'Review professional profile');assert.equal(pub.ratings.doctorAverage,5);
+088 | await call(A+'care/surgery',d1,{appointmentId:qAp,roomId:D.rooms.A_04,procedure:'Synthetic procedure',start:'2027-01-08T09:00:00+01:00',end:'2027-01-08T10:00:00+01:00'});
+089 | await call(A+'care/surgery',d1,{appointmentId:qAp,roomId:D.rooms.A_04,procedure:'Synthetic conflict',start:'2027-01-08T09:30:00+01:00',end:'2027-01-08T10:20:00+01:00'},409);
+090 | console.log('DOCTOR/TV: QR arrival, queue, priority, consultation, draft/version, prescription, completion, payment, rating, surgery PASS');
+091 | const shift=randomUUID(),slots=[randomUUID(),randomUUID(),randomUUID()];
+092 | await db.query("INSERT INTO shifts(id,clinic_id,affiliation_id,room_id,local_date,starts_at,ends_at,duration_min,cap) VALUES($1,$2,$3,$4,'2027-01-06','2027-01-06 09:00+01','2027-01-06 10:30+01',30,1)",[shift,D.clinics.A,D.affiliations.A_D2,D.rooms.A_05]);
+093 | for(let i=0;i<3;i++)await db.query("INSERT INTO slots(id,clinic_id,shift_id,starts_at,ends_at) VALUES($1,$2,$3,'2027-01-06 09:00+01'::timestamptz+$4*interval '30 minutes','2027-01-06 09:30+01'::timestamptz+$4*interval '30 minutes')",[slots[i],D.clinics.A,shift,i]);
+094 | const ap=(await call('me/bookings',p1,{slotId:slots[0],serviceId:D.services.A_dental},201,{'Idempotency-Key':randomUUID()})).data;
+095 | await call('tickets',p1,{appointmentId:ap.id});
+096 | const available=(await call('me/care/move-slots/'+ap.id+'?date=2027-01-06',p1)).data;assert(available.some(s=>s.slotId===slots[1]));
+097 | assert.equal((await call('me/care/move-slots/'+ap.id+'?date=2027-01-06',p2)).data.length,0);
+098 | assert.equal((await call(A+'care/move-slots/'+ap.id+'?date=2027-01-06',desk)).data.length,2);
+099 | await call('me/care/move',p1,{appointmentId:ap.id,revision:1,slotId:slots[1]});
+100 | assert.equal((await db.query('SELECT count(*)::int AS n FROM visit_passes WHERE appointment_id=$1',[ap.id])).rows[0].n,0);
+101 | await call(A+'care/move',desk,{appointmentId:ap.id,revision:2,slotId:null});
+102 | // Book delegated family member after cancellation frees capacity.
+103 | await call('me/care/family',p1,{name:'Review dependent',relationship:'child',confirmed:true});
+104 | const f=(await call('me/care/family',p1)).data[0];
+105 | await call('me/bookings',p2,{slotId:slots[2],serviceId:D.services.A_dental,familyMemberId:f.id},404,{'Idempotency-Key':randomUUID()});
+106 | const dep=(await call('me/bookings',p1,{slotId:slots[2],serviceId:D.services.A_dental,familyMemberId:f.id},201,{'Idempotency-Key':randomUUID()})).data;
+107 | await call(A+'care/payment',desk,{appointmentId:dep.id,method:'cash'});
+108 | await call('me/bookings/'+dep.id+'/cancel',p1,{revision:1},409,{'Idempotency-Key':randomUUID()});
+109 | assert.equal((await call('me/care',p1)).data.visits.find(v=>v.id===dep.id).self,false);
+110 | assert.equal((await call('me/care',p1)).data.visits.find(v=>v.id===dep.id).paid,true);
+111 | await db.query('UPDATE services SET published=false WHERE id=$1',[D.services.A_dental]);
+112 | assert((await call('me/bookings',p1)).data.items.some(v=>v.id===dep.id));
+113 | await db.query('UPDATE services SET published=true WHERE id=$1',[D.services.A_dental]);
+114 | // check records and private notes directly as non-owner app role
+115 | await db.query('BEGIN');await db.query("SELECT set_config('app.role_context','patient',true),set_config('app.user_id',$1,true)",[(await db.query('SELECT id FROM users WHERE verified_identifier=$1',[qEmail])).rows[0].id]);await db.query('SET LOCAL ROLE cliniflow_app');
+116 | assert.equal((await db.query('SELECT notes FROM care_records WHERE appointment_id=$1',[qAp])).rowCount,0);
+117 | assert.equal((await db.query('SELECT * FROM care_my_records() WHERE appointment_id=$1',[qAp])).rowCount,1);
+118 | await db.query('ROLLBACK');
+119 | console.log('PATIENT: full-shift reschedule, old QR invalidation, family isolation, paid cancellation, historical bookings, SQL privacy PASS');
+120 | await db.end();
+
+============================================================================
+S — review-schedules.mjs
+============================================================================
+001 | import assert from 'node:assert/strict';
+002 | import {DEMO_IDS as D} from './packages/db/dist/demo-ids.js';
+003 | const base='http://127.0.0.1:4000/api/v1/',a='clinics/'+D.clinics.A+'/',b='clinics/'+D.clinics.B+'/';
+004 | async function call(path,auth,body,status=body?201:200){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...auth},body:body?JSON.stringify(body):undefined});const x=await r.json();assert.equal(r.status,status,path+' '+JSON.stringify(x));return {data:x,auth:{cookie:r.headers.get('set-cookie')?.split(';')[0],'x-csrf-token':x.csrfToken}}}
+005 | const login=async identifier=>(await call('sessions',undefined,{identifier,password:process.env.DEMO_USER_PASSWORD})).auth;
+006 | const doctor=await login('doctorD1'),desk=await login('receptionA'),admin=await login('adminA');
+007 | const x={affiliationId:D.affiliations.A_D1,roomId:D.rooms.A_04,localDate:'2027-01-10',startsAt:'2027-01-10T09:00:00+01:00',endsAt:'2027-01-10T12:00:00+01:00',durationMinutes:30,cap:5,reservedCount:1,breaks:[{startsAt:'2027-01-10T10:00:00+01:00',endsAt:'2027-01-10T10:30:00+01:00'}]};
+008 | await call(a+'shifts',desk,x,403);
+009 | await call(a+'shifts',doctor,{...x,affiliationId:D.affiliations.A_D2},404);
+010 | const shift=(await call(a+'shifts',doctor,x)).data;
+011 | assert.equal(shift.slotIds.length,5);
+012 | await call(b+'shifts',doctor,{...x,affiliationId:D.affiliations.B_D1,roomId:D.rooms.B_02},409);
+013 | const booked=(await call('affiliations/'+D.affiliations.A_D1+'/slots?date=2027-01-10',null)).data.slots;
+014 | assert.equal(booked.length,4);
+015 | const replacement=(await call(a+'shifts',doctor,{...x,replaceId:shift.id,cap:4})).data;
+016 | await call(a+'shifts/close',admin,{id:replacement.id});
+017 | const list=(await call(a+'operations',desk)).data.slots;assert(!list.some(s=>replacement.slotIds.includes(s.id)));
+018 | console.log('Schedule creation, reserved walk-ins, break, cross-clinic collision, replacement, closure PASS');
+
+============================================================================
+M — review-reminder.mjs
+============================================================================
+001 | import pg from 'pg';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {DbService} from './apps/api/dist/db/db.service.js';import {ReminderService} from './apps/api/dist/clinics/reminder.service.js';import {DEMO_IDS as D} from './packages/db/dist/demo-ids.js';
+002 | const conn=new pg.Client({connectionString:process.env.DATABASE_MIGRATION_URL});await conn.connect();
+003 | const uid=D.users.patientOne;
+004 | // Test fixture only: opt-in and synthetic mail. Select a confirmed owned booking from the preceding API test.
+005 | await conn.query("UPDATE users SET verified_identifier='synthetic-reminder@example.test',contact_verified_at=now(),verification_channel='live' WHERE id=$1",[uid]);
+006 | await conn.query('INSERT INTO care_reminder_preferences(user_id,enabled) VALUES($1,true) ON CONFLICT(user_id) DO UPDATE SET enabled=true',[uid]);
+007 | const ap=(await conn.query("SELECT a.id,a.revision,a.starts_at,a.ends_at FROM appointments a JOIN patient_links l ON l.clinic_id=a.clinic_id AND l.patient_id=a.patient_id WHERE l.user_id=$1 AND a.status='confirmed' LIMIT 1",[uid])).rows[0];
+008 | await conn.query("UPDATE appointments SET starts_at=now()+interval '2 hour',ends_at=now()+interval '3 hour',revision=revision+1 WHERE id=$1",[ap.id]);
+009 | const db=new DbService(),worker=new ReminderService(db);
+010 | try{
+011 |  await worker.tick();
+012 |  await worker.tick();
+013 |  const msgs=readFileSync('/tmp/review-mail.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s)).filter(m=>m.to==='synthetic-reminder@example.test');
+014 |  assert.equal(msgs.length,1);assert(!msgs[0].text.includes('Review dependent'));
+015 |  const claimed=(await conn.query('SELECT sent_at FROM care_reminder_log WHERE appointment_id=$1 AND revision=$2 AND user_id=$3',[ap.id,ap.revision+1,uid])).rows[0];assert(claimed.sent_at);
+016 |  console.log('GMAIL reminder worker (mock): single delivery, no medical data, duplicate suppressed PASS');
+017 | }finally{
+018 |  await conn.query('UPDATE appointments SET starts_at=$2,ends_at=$3,revision=$4 WHERE id=$1',[ap.id,ap.starts_at,ap.ends_at,ap.revision]);
+019 |  await conn.query("UPDATE users SET verified_identifier='patientOne',contact_verified_at=NULL,verification_channel=NULL WHERE id=$1",[uid]);
+020 |  await conn.query('DELETE FROM care_reminder_preferences WHERE user_id=$1',[uid]);
+021 |  await db.onModuleDestroy();await conn.end();
+022 | }
+
+============================================================================
+U — review-ui.py
+============================================================================
+001 | from playwright.sync_api import sync_playwright
+002 | import os,uuid
+003 | PW=os.environ['DEMO_USER_PASSWORD']
+004 | def open_as(b,lang,login,page,session_size=(1440,980)):
+005 |     a=b.new_page(base_url='http://127.0.0.1:3018',viewport={'width':session_size[0],'height':session_size[1]})
+006 |     a.set_default_timeout(10000)
+007 |     a.on('dialog',lambda d:d.accept())
+008 |     a.on('pageerror',lambda e:print('PAGE ERROR',str(e),flush=True))
+009 |     a.goto('/'+lang+'/login',wait_until='networkidle')
+010 |     a.fill('#login-identifier',login);a.fill('#login-password',PW);a.press('#login-password','Enter');a.wait_for_url('**/'+page)
+011 |     return a
+012 | def panel(a,title):return a.locator('.care-panel').filter(has=a.get_by_role('heading',name=title,exact=True))
+013 | with sync_playwright() as p:
+014 |  b=p.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--disable-gpu'])
+015 |  # Administration in FR: real create/edit/delete through controls.
+016 |  a=open_as(b,'fr','adminA','admin')
+017 |  a.get_by_text('Équipe & Opérations',exact=True).first.click()
+018 |  a.get_by_role('button',name='Équipe',exact=True).click()
+019 |  a.get_by_text('Créer un compte médecin',exact=True).click()
+020 |  form=a.locator('details').filter(has=a.get_by_text('Créer un compte médecin',exact=True)).locator('form')
+021 |  n='UI Doctor '+uuid.uuid4().hex[:6];email=uuid.uuid4().hex+'@example.test';pw=uuid.uuid4().hex
+022 |  form.locator('[name=name]').fill(n);form.locator('[name=email]').fill(email);form.locator('[name=specialty]').select_option('pediatrics');form.locator('[name=fee]').fill('1200');form.locator('[name=password]').fill(pw);form.locator('[name=confirmation]').fill(pw);form.get_by_role('button',name='Créer le compte').click()
+023 |  row=a.locator('.oprow').filter(has_text=n);row.get_by_role('button',name='Modifier',exact=True).click()
+024 |  form=row.locator('form');n2=n+' Edited'
+025 |  form.locator('[name=name]').fill(n2);form.locator('[name=fee]').fill('1500');form.locator('[name=adminPassword]').fill(PW);form.get_by_role('button',name='Enregistrer',exact=True).click()
+026 |  row=a.locator('.oprow').filter(has_text=n2);row.wait_for()
+027 |  row.get_by_role('button',name='Supprimer le compte').click()
+028 |  row.locator('[name=name]').fill(n2);row.locator('[name=adminPassword]').fill(PW);row.locator('button[type=submit]').click();row.wait_for(state='detached')
+029 |  a.get_by_text('Soins & services',exact=True).first.click();panel(a,'Paiements et factures').wait_for()
+030 |  print('Admin FR: create/edit/delete doctor, billing page PASS',flush=True);a.close()
+031 |  # Doctor in AR: edit profile, verify private chart and surgery cancellation.
+032 |  a=open_as(b,'ar','doctorD1','admin')
+033 |  a.get_by_text('الرعاية والخدمات',exact=True).first.click();panel(a,'الملف الطبي والوصفات').wait_for()
+034 |  profile=panel(a,'الملف المهني');profile.locator('textarea').first.fill('نبذة اختبارية مهنية');profile.get_by_role('button',name='حفظ الملف المهني').click()
+035 |  a.get_by_text('تم الحفظ بنجاح.',exact=True).wait_for()
+036 |  # photo: synthetic small JPEG generated via pillow
+037 |  profile.locator('input[type=file]').set_input_files('/tmp/review-photo.jpg')
+038 |  profile.locator('img.care-avatar').wait_for()
+039 |  profile.get_by_role('button',name='حفظ الملف المهني').click()
+040 |  a.wait_for_timeout(600)
+041 |  chart=panel(a,'الملف الطبي والوصفات');chart.locator('select').select_option('70000000-0000-4000-8000-000000000001')
+042 |  chart.get_by_text('ملف معتمد',exact=True).wait_for()
+043 |  assert chart.locator('textarea').nth(1).input_value()=='PRIVATE TEST NOTE'
+044 |  # print: create real popup but suppress system print dialog in the test browser only
+045 |  a.context.add_init_script("window.print=()=>{}")
+046 |  with a.expect_popup() as popup:
+047 |   chart.get_by_role('button',name='طباعة',exact=True).click()
+048 |  pop=popup.value;pop.wait_for_load_state('domcontentloaded');assert 'Synthetic prescription content' in pop.locator('body').inner_text();assert 'PRIVATE TEST NOTE' not in pop.locator('body').inner_text();pop.close()
+049 |  surgery=panel(a,'جدولة العمليات الجراحية');surgery.get_by_text('Synthetic procedure',exact=True).wait_for();surgery.get_by_role('button',name='إلغاء',exact=True).last.click();surgery.get_by_role('button',name='إلغاء',exact=True).last.wait_for(state='detached');assert 'ملغاة' in surgery.inner_text()
+050 |  a.get_by_role('button',name='الوضع الليلي',exact=True).click();assert a.locator('html').get_attribute('data-theme')=='dark';a.reload(wait_until='networkidle');assert a.locator('html').get_attribute('data-theme')=='dark'
+051 |  print('Doctor AR: profile, photo upload, prescription printing, surgery cancellation, theme PASS',flush=True);a.close()
+052 |  # Reception in EN: direct account UI and finance/queue screens.
+053 |  a=open_as(b,'en','receptionA','admin')
+054 |  a.get_by_text('Care & services',exact=True).first.click();accounts=panel(a,'Create patient account');accounts.wait_for();assert panel(a,'Payments and invoices').count()==1
+055 |  assert panel(a,'Medical record and prescriptions').count()==0
+056 |  a.get_by_text('Team & Operations',exact=True).first.click();a.get_by_role('button',name='Reception & QR',exact=True).click()
+057 |  a.get_by_text('New file without account',exact=True).click();new_name='UI Patient '+uuid.uuid4().hex[:6]
+058 |  f=a.locator('details').filter(has=a.get_by_text('New file without account',exact=True)).locator('form')
+059 |  f.locator('[name=fullName]').fill(new_name);f.locator('button[type=submit],button').last.click()
+060 |  a.get_by_text(new_name,exact=False).first.wait_for()
+061 |  a.get_by_text('Care & services',exact=True).first.click();accounts=panel(a,'Create patient account');accounts.wait_for()
+062 |  accounts.locator('select').select_option(label=new_name);accounts.locator('input[type=email]').fill(uuid.uuid4().hex+'@example.test')
+063 |  accounts.locator('input[type=password]').first.fill(pw);accounts.locator('input[type=password]').nth(1).fill(pw);accounts.get_by_role('checkbox').check();accounts.get_by_role('button',name='Create account').click()
+064 |  a.get_by_text('Saved successfully.',exact=True).wait_for()
+065 |  print('Reception EN: patient file + account forms, finance page, clinical access hidden PASS',flush=True);a.close()
+066 |  # Patient mobile: family creation and changing paid appointment in full shift through the UI.
+067 |  a=open_as(b,'en','patientOne','visits',(390,844))
+068 |  a.get_by_text('My medical record and services',exact=True).click()
+069 |  family=panel(a,'Family members');family.wait_for();family.locator('input').first.fill('UI Dependent');family.get_by_role('checkbox').check();family.get_by_role('button',name='Add',exact=True).click()
+070 |  family.get_by_text('UI Dependent',exact=False).wait_for()
+071 |  move=panel(a,'Reschedule appointments');sel=move.locator('select').first
+072 |  sel.select_option(label=next(t for t in sel.locator('option').all_text_contents() if 'Review dependent' in t))
+073 |  move.locator('input[type=date]').fill('2027-01-06');move.get_by_role('button',name='Find times').click()
+074 |  move.get_by_label('New time').wait_for();opts=move.get_by_label('New time').locator('option');assert opts.count()>=2
+075 |  move.get_by_label('New time').select_option(index=1);move.get_by_role('button',name='Confirm change').click();a.get_by_text('Saved successfully.',exact=True).wait_for()
+076 |  a.get_by_role('button',name='Dark mode',exact=True).click();assert a.locator('html').get_attribute('data-theme')=='dark'
+077 |  assert a.evaluate('document.documentElement.scrollWidth<=window.innerWidth+2')
+078 |  print('Patient EN mobile: family, reschedule in full shift, dark mode and no overflow PASS',flush=True);a.close()
+079 |  # Quick role/language check (all 12 combinations).
+080 |  sections={'ar':('الرعاية والخدمات','ملفي الطبي والخدمات','الوضع الليلي'),'fr':('Soins & services','Mon dossier et mes services','Mode sombre'),'en':('Care & services','My medical record and services','Dark mode')}
+081 |  for lang,(care,patient,mode) in sections.items():
+082 |   for username in ['adminA','doctorD1','receptionA','patientOne']:
+083 |    a=open_as(b,lang,username,'visits' if username=='patientOne' else 'admin')
+084 |    a.get_by_text(patient if username=='patientOne' else care,exact=True).first.click()
+085 |    a.locator('.care-panel').first.wait_for()
+086 |    a.get_by_role('button',name=mode,exact=True).click()
+087 |    assert a.locator('html').get_attribute('data-theme')=='dark'
+088 |    a.close()
+089 |   print(lang,'all four roles and theme PASS',flush=True)
+090 |  b.close()
+
+============================================================================
+A — audit-targeted.mjs
+============================================================================
+001 | import assert from 'node:assert/strict';
+002 | import {randomUUID,randomInt} from 'node:crypto';
+003 | import {readFileSync} from 'node:fs';
+004 | import pg from 'pg';
+005 | import {DEMO_IDS as D} from './packages/db/dist/demo-ids.js';
+006 | const base='http://127.0.0.1:4000/api/v1/',A='clinics/'+D.clinics.A+'/',B='clinics/'+D.clinics.B+'/',pw=process.env.DEMO_USER_PASSWORD;
+007 | const db=new pg.Client({connectionString:process.env.DATABASE_MIGRATION_URL});await db.connect();
+008 | async function call(path,auth,body,expected=body?201:200,headers={}){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...auth,...headers},body:body?JSON.stringify(body):undefined});let d;try{d=await r.json()}catch{d={}};assert.equal(r.status,expected,path+' -> '+r.status+' '+JSON.stringify(d));return {data:d,auth:{cookie:r.headers.get('set-cookie')?.split(';')[0],'x-csrf-token':d.csrfToken}}}
+009 | const login=async(identifier,password=pw)=>(await call('sessions',undefined,{identifier,password})).auth;
+010 | const admin=await login('adminA'),adminB=await login('adminB'),desk=await login('receptionA'),doctor=await login('doctorD2'),p1=await login('patientOne'),p2=await login('patientTwo');
+011 | const sec={name:'Audit Secretary',email:randomUUID()+'@example.test',password:randomUUID(),locale:'fr'};
+012 | await call(A+'secretaries/create',desk,sec,403);
+013 | const {id:mid}=(await call(A+'secretaries/create',admin,sec)).data;
+014 | const old=await login(sec.email,sec.password);
+015 | const ctx=(await call('sessions/current',old)).data;assert.deepEqual(ctx.memberships[0].roles,['secretary']);
+016 | const uid=ctx.user.id;
+017 | const edit={action:'edit',id:mid,name:sec.name,newName:'Edited Secretary',email:randomUUID()+'@example.test',password:randomUUID(),adminPassword:pw};
+018 | await call(B+'secretaries/manage',adminB,edit,409);
+019 | await call(A+'secretaries/manage',admin,edit);
+020 | await call('sessions/current',old,null,401);await call('sessions',null,{identifier:sec.email,password:sec.password},401);
+021 | const updated=await login(edit.email,edit.password);
+022 | assert.equal((await db.query('SELECT display_name FROM users WHERE id=$1',[uid])).rows[0].display_name,edit.newName);
+023 | await call(A+'secretaries/manage',admin,{action:'delete',id:mid,name:edit.newName,adminPassword:pw,permanent:true});
+024 | await call('sessions/current',updated,null,401);
+025 | await call('sessions',null,{identifier:edit.email,password:edit.password},401);
+026 | for(const [table,col] of [['users','id'],['credentials','user_id'],['memberships','user_id'],['sessions','user_id']]) assert.equal((await db.query('SELECT 1 FROM '+table+' WHERE '+col+'=$1',[uid])).rowCount,0);
+027 | console.log('AUD-01 secretary create/edit/delete: database rows removed, sessions revoked, clinic authorization PASS');
+028 | const specs=(await call('directory',null)).data.filters.specialties;
+029 | assert.equal(specs.length,50);assert(specs.every(s=>s.labelAr&&s.labelFr&&s.labelEn));
+030 | assert.equal((await db.query('SELECT count(*)::int n FROM specialties')).rows[0].n,50);
+031 | console.log('AUD-02 50 specialties in API/DB with AR/FR/EN labels PASS');
+032 | const date='2027-01-11',shift={affiliationId:D.affiliations.A_D2,roomId:D.rooms.A_05,localDate:date,startsAt:date+'T09:00:00+01:00',endsAt:date+'T10:30:00+01:00',durationMinutes:30,cap:3,reservedCount:0,breaks:[]};
+033 | const {slotIds}= (await call(A+'shifts',doctor,shift)).data;
+034 | const {id:ap}=(await call('me/bookings',p1,{slotId:slotIds[0],serviceId:D.services.A_dental},201,{'Idempotency-Key':randomUUID()})).data;
+035 | const slots=(await call(A+'care/move-slots/'+ap+'?date='+date,desk)).data;assert(slots.some(s=>s.slotId===slotIds[1]));
+036 | await call(A+'care/move',desk,{appointmentId:ap,revision:1,slotId:slotIds[1]});
+037 | const current=(await db.query('SELECT slot_id,revision,status FROM appointments WHERE id=$1',[ap])).rows[0];assert.equal(current.slot_id,slotIds[1]);assert.equal(current.revision,2);
+038 | await call('me/bookings/'+ap+'/cancel',p2,{revision:2},404,{'Idempotency-Key':randomUUID()});
+039 | await call('me/bookings/'+ap+'/cancel',p1,{revision:2},200,{'Idempotency-Key':randomUUID()});
+040 | const canceled=(await db.query('SELECT status FROM appointments WHERE id=$1',[ap])).rows[0];
+041 | assert.equal(canceled.status,'canceled');assert.equal((await db.query('SELECT 1 FROM reservations WHERE appointment_id=$1 AND active',[ap])).rowCount,0);
+042 | console.log('AUD-03 secretary reschedule + patient cancellation: slot/revision persisted, unauthorized cancel denied, capacity released PASS');
+043 | for(const locale of ['ar','fr','en']){
+044 |  const contact=randomUUID()+'@example.test',phone='06'+randomInt(10000000,99999999),password=randomUUID(),next=randomUUID();
+045 |  await call('sessions/otp',null,{contact:phone,locale,purpose:'register'},422);
+046 |  const getCode=async purpose=>{await call('sessions/otp',null,{contact,locale,purpose},202);const m=JSON.parse(readFileSync('/tmp/review-mail.jsonl','utf8').trim().split('\n').at(-1));assert.equal(m.to[0].address,contact);return m.text.match(/\b\d{6}\b/)[0]};
+047 |  const code=await getCode('register'),data={contact,phone,password,code,displayName:'Audit Patient',preferredLocale:locale};
+048 |  await call('sessions/register',null,{...data,code:code==='999999'?'111111':'999999'},422);
+049 |  const session=(await call('sessions/register',null,data)).auth;
+050 |  await call('sessions/register',null,data,422);
+051 |  await login(phone,password);
+052 |  const row=(await db.query('SELECT preferred_locale,contact_verified_at FROM users WHERE verified_identifier=$1',[contact])).rows[0];assert.equal(row.preferred_locale,locale);assert(row.contact_verified_at);
+053 |  const reset=await getCode('reset');await call('sessions/reset-password',null,{contact,code:reset,password:next},200);
+054 |  await call('sessions/reset-password',null,{contact,code:reset,password:next},422);
+055 |  await call('sessions/current',session,null,401);await call('sessions',null,{identifier:contact,password},401);await login(contact,next);
+056 |  console.log('AUD-04 '+locale+' signup + email OTP + password recovery (mock), phone login, locale persisted PASS');
+057 | }
+058 | await db.end();

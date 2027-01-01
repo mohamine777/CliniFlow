@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: cliniflow_owner
-      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:-cliniflow_local_owner}
+      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:?Set an isolated PostgreSQL owner password}
       POSTGRES_DB: cliniflow_dev
     ports:
       - "127.0.0.1:5433:5432"

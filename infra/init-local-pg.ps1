@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $env:LOCAL_PG_PASSWORD) { throw "Set LOCAL_PG_PASSWORD to your existing or newly generated local database owner password." }
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $DataDir = Join-Path $RepoRoot ".local\pgdata"
 $LogFile = Join-Path $RepoRoot ".local\postgres.log"
@@ -17,7 +18,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $RepoRoot ".local") | Out-N
 
 if (-not (Test-Path (Join-Path $DataDir "PG_VERSION"))) {
   Write-Host "Initializing isolated PostgreSQL cluster in $DataDir ..."
-  $ownerPw = "cliniflow_local_owner"
+  $ownerPw = $env:LOCAL_PG_PASSWORD
   Set-Content -Path $PwFile -Value $ownerPw -NoNewline -Encoding ascii
   & (Join-Path $PgBin "initdb.exe") `
     -D $DataDir `
@@ -57,7 +58,7 @@ for ($i = 0; $i -lt 20; $i++) {
 }
 if (-not $ready) { throw "PostgreSQL did not become ready on 127.0.0.1:$Port" }
 
-$env:PGPASSWORD = "cliniflow_local_owner"
+$env:PGPASSWORD = $env:LOCAL_PG_PASSWORD
 try {
   $dbs = & (Join-Path $PgBin "psql.exe") -h 127.0.0.1 -p $Port -U cliniflow_owner -d postgres -tAc "SELECT datname FROM pg_database;"
   if ($LASTEXITCODE -ne 0) { throw "Failed to query pg_database" }

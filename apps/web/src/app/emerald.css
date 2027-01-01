@@ -1,0 +1,171 @@
+/* Emerald UI — shared tokens, patient reference layouts and accessible responsive workspaces. */
+:root{
+ --cf-primary:#176b5b;--cf-primary-hover:#125546;--cf-primary-soft:#eaf3ef;--cf-primary-border:#c8e2d8;
+ --cf-secondary:#387664;--cf-secondary-soft:#edf5f1;
+ --cf-dark:#103c32;--cf-dark-elevated:#1b5145;--cf-canvas:#f7f9f8;--cf-surface:#fff;
+ --cf-border:#dfe6e2;--cf-border-strong:#cbd7d1;--cf-text:#172c26;--cf-muted:#5a6a63;
+ --cf-success:#247b60;--cf-success-soft:#e9f5ee;--cf-danger:#a73838;--cf-danger-soft:#fcf0ef;--cf-focus:#176b5b;
+ --cf-radius-sm:7px;--cf-radius-md:10px;--cf-radius-lg:12px;--cf-radius-xl:14px;
+ --cf-shadow-xs:0 1px 2px #103c3209;--cf-shadow-sm:0 2px 4px #103c3210;--cf-shadow-md:0 7px 20px #103c3210,0 2px 4px #103c3209;
+}
+html,body{font-family:'Plus Jakarta Sans Variable',system-ui,sans-serif;font-size:14px;background:var(--cf-canvas);color:var(--cf-text)}
+html[lang=ar],html[lang=ar] body{font-family:'Noto Sans Arabic Variable',Tahoma,sans-serif;line-height:1.7}
+h1,h2,h3,h4{color:var(--cf-text);letter-spacing:-.025em}html[lang=ar] :is(h1,h2,h3,h4){letter-spacing:0}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cf-focus);outline-offset:3px}
+.cf-navbar{background:var(--cf-surface);backdrop-filter:none}
+.cf-navbar-inner{max-width:1040px;min-height:64px;padding:0 20px;gap:12px}
+.cf-logo-text,.cf-logo-text strong{color:var(--cf-dark);font-weight:750}
+.cf-logo-mark{width:32px;height:32px}
+.cf-nav-link{position:relative;min-height:63px;border-radius:0;padding:0 11px;font-size:12.5px;font-weight:550;gap:4px;white-space:nowrap}
+.cf-nav-link svg{display:none}.cf-nav-link.is-active{background:transparent;color:var(--cf-primary-hover);font-weight:700}
+.cf-nav-link.is-active:after{content:'';position:absolute;inset-inline:8px;bottom:0;height:2px;background:var(--cf-primary)}
+.cf-navbar-actions,.cf-auth-btns{gap:7px}.cf-navbar .cf-btn-sm{font-size:12px;min-height:30px;padding:5px 10px;gap:5px}
+.cf-navbar .care-theme-toggle{min-width:30px;padding:4px;flex:none}.cf-navbar .cf-lang-pill{padding:3px 6px;min-height:30px;background:var(--cf-primary-soft);border:0;color:var(--cf-primary-hover)}
+.cf-navbar .cf-lang-pill svg,.cf-auth-btns svg{display:none}
+.emerald-account{display:flex;align-items:center;gap:5px;min-width:0;max-width:145px;border-radius:999px;padding:5px 9px;background:var(--cf-primary-soft);font-size:11.5px;color:var(--cf-primary-hover)}
+.emerald-account bdi{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.cf-main{max-width:1000px;padding:56px 20px 65px}
+.cf-main:has(.cf-workspace){max-width:1380px;padding:24px 20px 48px}
+.cf-card,.ops,.cf-table-card{border-radius:12px;border-color:var(--cf-border);box-shadow:var(--cf-shadow-sm)}
+.cf-btn,.cf-btn-primary,.cf-btn-secondary,.cf-time-btn{border-radius:999px;min-height:35px;font-weight:650;font-size:13px}
+.cf-btn-primary{background:var(--cf-primary);border-color:var(--cf-primary);color:#fff;box-shadow:none}
+.cf-btn-primary:hover:not(:disabled){background:var(--cf-primary-hover);border-color:var(--cf-primary-hover)}
+.cf-btn-secondary{background:var(--cf-surface);color:var(--cf-text);border-color:var(--cf-border-strong)}
+.cf-btn-secondary:hover:not(:disabled){background:var(--cf-primary-soft);border-color:var(--cf-primary-border);color:var(--cf-primary-hover)}
+.cf-btn-danger{border:1px solid #e5bcb9;color:var(--cf-danger);background:var(--cf-surface)}
+.cf-btn-danger:hover:not(:disabled){background:var(--cf-danger-soft);color:var(--cf-danger);border-color:var(--cf-danger)}
+.cf-btn-lg{min-height:42px;font-size:14px}.cf-input,.cf-select,.ops input,.ops select,.care-panel textarea{background:var(--cf-surface);border:1px solid var(--cf-border-strong);color:var(--cf-text);border-radius:8px;min-height:39px}
+.cf-input:focus,.ops input:focus,.ops select:focus{border-color:var(--cf-focus);box-shadow:0 0 0 3px var(--cf-primary-soft)}
+.cf-label,.ops label{color:var(--cf-text);font-size:12.5px}.cf-tabs{background:var(--cf-primary-soft);border-radius:9px}.cf-tab{font-size:12.5px;min-height:34px}
+.cf-tab.is-active{background:var(--cf-surface);color:var(--cf-primary-hover);box-shadow:var(--cf-shadow-xs)}
+.cf-section-head{margin-bottom:11px}.cf-section-head h2{font-size:16px;font-weight:650}.cf-section-head p{font-size:12px}
+.cf-landing{max-width:850px;margin-inline:auto;gap:32px}
+.cf-hero.emerald-hero{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:11px;text-align:center;padding:0 0 3px}
+.cf-hero-title{font-size:clamp(23px,3vw,30px);font-weight:750;color:var(--cf-dark);line-height:1.35}.cf-hero-sub{font-size:14px;max-width:660px;line-height:1.7}
+.cf-search-panel{border-radius:10px;padding:14px 17px;gap:6px;box-shadow:var(--cf-shadow-md)}
+.cf-search-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr) auto;gap:12px;align-items:center}
+.cf-search-grid .cf-field{gap:3px;border-inline-end:1px solid var(--cf-border);padding-inline-end:8px}.cf-search-grid .cf-label{color:var(--cf-muted);font-size:11px;font-weight:550}.cf-search-grid .cf-input,.cf-search-grid .cf-select{border:0;background:transparent;box-shadow:none;min-height:31px;padding:3px 8px;font-size:13px}
+.cf-search-grid .cf-search-btns{align-self:center;gap:6px}.cf-search-grid .cf-search-btns .cf-btn{min-height:35px;font-size:12px;padding-inline:12px}
+.emerald-quick summary{display:inline-block;color:var(--cf-primary);font-size:11px;cursor:pointer}.emerald-quick[open] summary{margin-bottom:7px}.cf-quick-chips{border-top:0;padding-top:5px}
+.cf-spec-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cf-spec-card{padding:12px;gap:10px;min-height:56px;border-radius:8px;box-shadow:var(--cf-shadow-xs);border-color:var(--cf-border)}
+.cf-spec-icon{width:33px;height:33px;border-radius:8px}.cf-spec-card[data-specialty] .cf-spec-icon{background:var(--cf-primary-soft);color:var(--cf-primary)}
+.cf-spec-title{font-size:13px;font-weight:650}.cf-spec-card:hover,.cf-doc-card:hover{border-color:var(--cf-primary-border);box-shadow:var(--cf-shadow-sm)}
+.cf-doc-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cf-doc-card{grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:9px;padding:17px;border-radius:9px;min-width:0;box-shadow:var(--cf-shadow-xs)}
+.cf-doc-person{gap:10px;align-items:center}.cf-doc-meta{gap:3px;min-width:0}.cf-doc-meta h3{font-size:13.5px;font-weight:700;overflow-wrap:anywhere}.cf-doc-meta .cf-specialty-badge{grid-row:1;justify-self:start}
+.cf-doc-card .avatar,.emerald-doctor-photo{width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;background:var(--cf-primary-soft);color:var(--cf-primary)}
+.cf-doc-lang{font-size:11px}.cf-doc-line{font-size:12px;gap:5px}.cf-doc-line svg{width:14px;height:14px;color:var(--cf-muted)}
+.cf-doc-clinic{gap:4px}.cf-specialty-badge[data-specialty],.avatar[data-specialty]{background:var(--cf-primary-soft);color:var(--cf-primary-hover)}
+.cf-specialty-badge{font-size:10.5px;font-weight:600;padding:2px 7px}
+.cf-chip-fee,.cf-chip-room{padding:3px 5px;background:transparent;color:var(--cf-muted);font-size:11px}.cf-chip-fee strong{color:var(--cf-dark)}
+.cf-doc-slot{padding-inline-start:0;border:0;gap:3px;margin-top:4px}.cf-doc-slot-label{font-size:11px;color:var(--cf-muted)}.cf-doc-slot-time{font-size:13px;color:var(--cf-text)}.cf-doc-seats{font-size:11px}
+.cf-doc-cta{justify-content:center;margin-top:7px;font-size:12px;min-height:32px}.cf-doc-cta svg{display:none}
+.cf-steps-grid{gap:14px}.cf-step-card{border-radius:8px;padding:16px;min-height:90px}.cf-step-card h3{font-size:14px}.cf-step-card p{font-size:12px;color:var(--cf-muted)}
+.emerald-more{border-top:1px solid var(--cf-border);padding:10px 0}.emerald-more>summary{color:var(--cf-primary);cursor:pointer;font-weight:650}.emerald-more[open] .cf-section{margin-block:20px}
+.emerald-booking{margin-inline:auto;max-width:970px}.cf-booking-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:25px}
+.emerald-booking-doctor{min-height:188px;gap:22px!important;align-items:center}.emerald-booking-doctor :is(.avatar,.care-avatar){width:136px;height:136px;border-radius:50%;object-fit:cover}
+.emerald-booking-doctor h1{font-size:23px!important}.emerald-fee{font-size:16px;color:var(--cf-primary);margin-top:5px}
+.cf-booking-slots-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.cf-booking-slots-grid>.cf-cal{border:0;border-inline-end:1px solid var(--cf-border);padding-inline-end:16px;border-radius:0;min-width:0}
+.cf-cal{background:var(--cf-surface);color:var(--cf-text)}.cf-cal-grid{gap:3px}.cf-cal-day{border-radius:6px}.cf-cal-day.is-selected,.cf-cal-day[aria-pressed=true]{background:var(--cf-primary);color:#fff}
+.cf-times-grid{grid-template-columns:repeat(auto-fit,minmax(57px,1fr));gap:6px}.cf-time-btn{min-height:32px;border-radius:7px;background:var(--cf-surface);color:var(--cf-text);font-weight:600;font-size:12.5px}
+.cf-time-btn.is-selected{background:var(--cf-primary);color:#fff;box-shadow:none}.cf-time-btn:hover:not(:disabled):not(.is-selected){background:var(--cf-primary-soft)}
+.cf-summary{top:84px;gap:15px;border-radius:11px;padding:22px;box-shadow:var(--cf-shadow-sm)}.cf-summary h2{color:var(--cf-dark);font-weight:720}
+.cf-summary-row{font-size:13px}.cf-summary-total{font-size:15px}.emerald-summary-note{text-align:center;font-size:11px;color:var(--cf-muted)}
+.emerald-auth{display:grid;gap:48px;max-width:980px;margin:22px auto 0}
+.emerald-auth-heading{display:grid;gap:10px;text-align:center}.emerald-auth-heading h1{font-size:28px;color:var(--cf-dark);font-weight:760}.emerald-auth-heading p{font-size:14px;color:var(--cf-muted)}
+.emerald-auth-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:20px}
+.emerald-auth-card{min-width:0;display:flex;flex-direction:column}
+.emerald-auth-card .cf-auth-shell{display:block;width:100%;max-width:none;margin:0;flex:1;border-radius:11px;box-shadow:var(--cf-shadow-sm);overflow:visible}
+.emerald-auth-card .cf-auth-aside{display:none}
+.emerald-auth-card .cf-auth-main{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:20px;min-width:0;min-height:400px;height:100%;border-radius:inherit}
+.emerald-auth-card-title{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+.emerald-auth-card-title h2,.emerald-recovery-head h2{font-size:18px;line-height:1.35}.emerald-auth-icon,.emerald-recovery-head .cf-page-icon{display:grid;place-items:center;color:var(--cf-primary);background:var(--cf-primary-soft);border-radius:8px;width:37px;height:37px}
+.emerald-login-note{grid-column:1/-1;font-size:12px}.emerald-recovery-head{display:grid;gap:8px;grid-template-columns:auto 1fr;align-items:start}.emerald-recovery-head .cf-auth-sub{font-size:12px}
+.emerald-auth-card .cf-tabs{gap:3px;padding:3px;display:flex;flex-wrap:wrap}.emerald-auth-card .cf-tab{flex:1;white-space:normal;font-size:11.5px;min-height:32px;padding:5px 6px}
+.emerald-auth-card .cf-auth-links{font-size:11.5px;gap:7px;margin-top:auto}.emerald-auth-card .cf-btn-lg{min-height:36px;font-size:13px}.emerald-auth-card .cf-field{gap:4px}
+.emerald-auth-card .cf-auth-main form{gap:12px!important}.emerald-auth-card .cf-auth-main .cf-card{min-width:0}
+.emerald-auth-grid:has(>.emerald-auth-card:only-child){grid-template-columns:minmax(0,440px);justify-content:center}
+.emerald-visits{display:grid;gap:23px}.emerald-visits .cf-page-head{gap:12px}.emerald-visits .cf-page-head h1{font-size:28px;color:var(--cf-dark)}
+.emerald-visit-actions{display:flex;flex-wrap:wrap;gap:8px}
+.emerald-visit-columns{display:grid;grid-template-columns:minmax(0,1.31fr) minmax(0,1fr);gap:20px;align-items:start}
+.emerald-visit-list,.emerald-patient-care{display:grid;gap:18px;min-width:0}
+.emerald-visit-list .cf-tabs{justify-self:start}
+.emerald-visit-section{overflow:hidden}.emerald-visit-section>h2{font-size:17px;font-weight:700;padding:19px 20px;border-bottom:1px solid var(--cf-border)}
+.emerald-appointment-list{list-style:none;padding:0;margin:0;display:grid;min-width:0}
+.emerald-appointment-list .cf-appt-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,155px);gap:13px;box-shadow:none;border:0;border-radius:0;padding:19px 20px;border-bottom:1px solid var(--cf-border)}
+.emerald-appointment-list .cf-appt-card:last-child{border-bottom:0}
+.emerald-appointment-list .cf-appt-card:not(:has(.emerald-ticket-box)){grid-template-columns:1fr}
+.emerald-appointment-content{min-width:0;display:grid;align-content:start;gap:10px}.emerald-appointment-list .cf-appt-head{flex-direction:row-reverse;justify-content:flex-end;align-items:center;border:0;padding:0;gap:9px}
+.emerald-appointment-list .cf-appt-ticket span{display:none}.emerald-appointment-list .cf-appt-ticket strong{font-size:11px;font-weight:650;background:var(--cf-primary-soft);color:var(--cf-primary-hover);padding:4px 7px;border-radius:6px}
+.emerald-appointment-list .cf-appt-body{gap:6px}.emerald-appointment-list .cf-appt-body h3{font-size:16px}.emerald-appointment-list .cf-appt-fee{font-size:14px;color:var(--cf-primary-hover)}
+.emerald-checkin{font-size:11.5px;color:var(--cf-muted)}.emerald-appointment-list .cf-appt-actions{margin-top:4px;gap:7px}
+.emerald-ticket-box{display:grid;align-content:center;text-align:center;border-radius:9px;background:var(--cf-primary-soft);padding:12px 9px;min-width:0;align-self:stretch;overflow-wrap:anywhere}
+.emerald-qr-preview{display:grid;justify-items:center;gap:7px;color:var(--cf-primary-hover);font-size:11px;margin-bottom:6px}.emerald-qr-preview>svg{max-width:100%;height:auto}.emerald-qr-preview>svg:not([class]){background:white;padding:4px;border-radius:4px}
+.emerald-history-list .cf-appt-card{padding:15px 20px}.emerald-history-list .cf-appt-body h3{font-size:14px}
+.emerald-empty{padding:20px;color:var(--cf-muted);font-size:13px}
+.emerald-patient-care .care-panel{padding:0 19px 18px;overflow:hidden}.emerald-patient-care .care-panel>h2{margin:0 -19px 14px;padding:19px;border-bottom:1px solid var(--cf-border);font-size:17px;font-weight:700}
+.emerald-patient-care .care-panel>p{font-size:12px;color:var(--cf-muted)}.emerald-patient-care .care-panel article{border-bottom:1px solid var(--cf-border);padding-bottom:12px}.emerald-patient-care .care-panel article:last-child{border-bottom:0}
+.emerald-patient-care .care-panel article h3{font-size:14px}.emerald-patient-care .care-panel article .care-text{font-size:13px}
+.emerald-family-add{border:1px solid var(--cf-border-strong);border-radius:10px;padding:8px 12px}.emerald-family-add summary{text-align:center;list-style:none}.emerald-family-add summary:before{content:'+ ';font-weight:700;color:var(--cf-primary)}
+.emerald-family-row{justify-content:start;flex-wrap:nowrap}.emerald-family-row>span:first-child{margin:0}.emerald-family-row>div p{margin:2px 0 0;color:var(--cf-muted);font-size:12px}
+.emerald-member-icon,.emerald-profile-placeholder{display:grid;place-items:center;border-radius:50%;background:var(--cf-primary-soft);color:var(--cf-primary);flex:none;width:36px;height:36px;font-size:24px}
+.emerald-profile-placeholder{width:82px;height:82px}.emerald-profile-hint{font-size:12px;color:var(--cf-muted)}
+.cf-workspace{border-radius:13px;background:var(--cf-canvas);border-color:var(--cf-border);box-shadow:var(--cf-shadow-xs);min-height:650px}
+.cf-sidebar,.cf-sidebar.is-collapsed{background:#103c32;color:#e2f3eb}.cf-sidebar-head{border-color:#275e50}.cf-sidebar .cf-logo-text,.cf-sidebar .cf-logo-text strong{color:#fff}
+.cf-sidebar-label,.cf-sidebar-foot{color:#c6e0d6;border-color:#275e50}.cf-sidebar-toggle{color:#e9f4ef;background:#1b5145;border-color:#386f60}
+.cf-sidebar-item{color:#d2e7df}.cf-sidebar-item:hover{background:#205849}.cf-sidebar-item.is-active{background:#176b5b;color:#fff}
+.cf-workspace-body{padding:24px;gap:18px}.cf-page-icon{background:var(--cf-primary-soft);color:var(--cf-primary)}
+.cf-stat-icon.cf-stat-icon-blue,.cf-stat-icon.cf-stat-icon-teal{background:var(--cf-primary-soft);color:var(--cf-primary)}
+.switches button{background:var(--cf-canvas);color:var(--cf-text);border-color:var(--cf-border)}
+.switches button:hover,.switches [aria-pressed=true]{background:var(--cf-primary);border-color:var(--cf-primary);color:#fff}
+.oprow,.livepanel article,.livepanel fieldset>details{border-color:var(--cf-border)}
+.livepanel{background:var(--cf-surface);color:var(--cf-text);border-color:var(--cf-border);border-radius:12px}
+.livepanel header{background:#103c32}.qline b{color:var(--cf-primary)}.qline small{color:var(--cf-muted)}
+.qline select,.pass{background:var(--cf-surface);color:var(--cf-text);border-color:var(--cf-border-strong)}
+.onair{background:var(--cf-primary-soft);border-color:var(--cf-primary-border)}
+.wall{background:#082d25}.wall header b{color:#85d4bb}.wall button{background:#16483c;border-color:#2a6656}.wall button:hover{border-color:#85d4bb}
+.wall form{background:#fff;color:#103c32}.wall form button{background:#176b5b;border-color:#176b5b}.wall article{border-color:#286051}.wall article:first-child{color:#103c32}.wall article:first-child b{color:#176b5b}.wall article:first-child span{background:#eaf3ef;color:#125546;border-color:#c8e2d8}
+.cf-footer{background:var(--cf-surface);border-top-color:var(--cf-border)}.cf-footer-inner,.cf-footer-bottom{max-width:1000px}
+html[data-theme=dark]{
+ --cf-primary:#51b89b;--cf-primary-hover:#8bd8c0;--cf-primary-soft:#163b31;--cf-primary-border:#366e5e;
+ --cf-secondary:#8bd8c0;--cf-secondary-soft:#163b31;--cf-dark:#e3f2eb;--cf-dark-elevated:#c9e7dc;--cf-canvas:#0d211b;--cf-surface:#142e25;
+ --cf-border:#2c493e;--cf-border-strong:#3f6254;--cf-text:#e3eee7;--cf-muted:#b2c7bd;
+ --cf-success:#8adfbd;--cf-success-soft:#173c30;--cf-danger:#f9b4ae;--cf-danger-soft:#452a29;--cf-focus:#92dec7;
+}
+html[data-theme=dark] :is(.cf-btn-primary,.switches [aria-pressed=true]){background:#207963;color:#fff;border-color:#207963}
+html[data-theme=dark] :is(.cf-btn-primary,.switches [aria-pressed=true]):hover{background:#1b6553;border-color:#1b6553}
+html[data-theme=dark] .cf-sidebar{background:#103c32;color:#fff}
+html[data-theme=dark] :is(.cf-cal,.cf-search-panel,.cf-doc-card,.cf-spec-card,.cf-step-card,.cf-auth-shell,.cf-auth-main,.cf-appt-card,.care-panel,.cf-tabs,.cf-btn-secondary){background:var(--cf-surface);color:var(--cf-text);border-color:var(--cf-border)}
+html[data-theme=dark] .cf-tab.is-active{background:var(--cf-primary-soft);color:var(--cf-primary-hover)}
+html[data-theme=dark] :is(.cf-specialty-badge,.cf-chip-room,.cf-chip-fee,.cf-badge-teal,.cf-badge-blue,.cf-badge-success){background:var(--cf-primary-soft);color:var(--cf-primary-hover)}
+html[data-theme=dark] :is(.cf-time-btn.is-selected,.cf-cal-day.is-selected){background:#207963;color:#fff}
+html[data-theme=dark] :is(.cf-input,.cf-select,.ops input,.ops select,.care-panel textarea,.cf-time-btn:not(.is-selected)){background:var(--cf-surface);border-color:var(--cf-border-strong);color:var(--cf-text)}
+html[data-theme=dark] .cf-search-grid :is(.cf-input,.cf-select){background:transparent;border:0}
+html[data-theme=dark] .cf-sidebar-item.is-active{background:#207963}
+@media(max-width:1050px){.cf-navbar-inner{flex-wrap:wrap;gap:4px;justify-content:space-between;padding-block:8px}.cf-navbar-links{order:3;display:flex;justify-content:center;width:100%}.cf-nav-link{min-height:36px}.cf-navbar-actions{margin-inline-start:auto}.cf-main{padding-top:38px}.cf-search-grid{gap:8px}.emerald-auth-grid{gap:13px}.emerald-auth-card .cf-auth-main{padding:17px}}
+@media(max-width:760px){
+ .cf-main,.cf-main:has(.cf-workspace){padding:26px 14px 45px}.cf-landing{gap:24px}.cf-hero-title{font-size:24px}.cf-hero-sub{font-size:13px}
+ .cf-search-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-search-grid .cf-field{padding-inline-end:0;border:0}.cf-search-grid .cf-search-btns{align-self:end}
+ .cf-spec-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cf-doc-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cf-booking-grid,.emerald-visit-columns{grid-template-columns:minmax(0,1fr);gap:18px}.cf-summary{position:static}
+ .emerald-auth{gap:23px;margin-top:6px}.emerald-auth-grid{grid-template-columns:minmax(0,1fr);gap:14px}.emerald-auth-card .cf-auth-main{min-height:0;padding:20px}
+ .emerald-auth[data-active=register] [data-auth=register],.emerald-auth[data-active=recovery] [data-auth=recovery]{order:-1}
+ .cf-workspace-body{padding:15px}.cf-navbar .emerald-account{max-width:105px}
+}
+@media(max-width:460px){
+ .cf-navbar-inner{padding:8px 10px;gap:5px}.cf-navbar .cf-logo-mark{width:27px;height:27px}.cf-navbar .cf-logo-text{font-size:15px}
+ .cf-navbar-actions{gap:4px}.cf-navbar .cf-btn-sm{font-size:11px;padding:4px 7px}.cf-navbar .cf-hide-xs{display:inline}.cf-navbar .emerald-account{display:none}
+ .cf-nav-link{padding-inline:6px;font-size:11px;white-space:normal;text-align:center}.cf-navbar-links{gap:1px}
+ .cf-search-grid,.cf-doc-list,.cf-steps-grid,.cf-booking-slots-grid{grid-template-columns:minmax(0,1fr)}.cf-search-grid .cf-field{border-bottom:1px solid var(--cf-border);padding-bottom:3px}
+ .cf-search-grid .cf-search-btns>.cf-btn:first-child{flex:1}.cf-spec-card{padding:9px;gap:6px}.cf-spec-title{font-size:12px}
+ .emerald-booking-doctor :is(.avatar,.care-avatar){width:90px;height:90px}.emerald-booking-doctor{min-height:0}.cf-booking-slots-grid>.cf-cal{padding-inline-end:0;border-inline-end:0;border-bottom:1px solid var(--cf-border);padding-bottom:14px}
+ .emerald-appointment-list .cf-appt-card{grid-template-columns:minmax(0,1fr);padding:16px}.emerald-ticket-box{max-width:100%;padding:10px}.emerald-qr-preview{margin-bottom:3px}
+ .emerald-auth-heading h1,.emerald-visits .cf-page-head h1{font-size:24px}.emerald-auth-heading p{font-size:13px}
+}
+@media print{.emerald-qr-preview{display:none}}
+
+.emerald-visit-stats{padding:14px 18px}.emerald-visit-stats summary{cursor:pointer;font-weight:650;color:var(--cf-primary-hover)}.emerald-visit-stats dl{margin:12px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.emerald-visit-stats dl div{padding:8px 10px;border-radius:8px;background:var(--cf-primary-soft)}.emerald-visit-stats dt{font-size:11px;color:var(--cf-muted)}.emerald-visit-stats dd{font-size:18px;font-weight:700;color:var(--cf-primary-hover);margin:0}.emerald-qr-preview small{color:var(--cf-muted);font-size:10px;line-height:1.3}
+
+/* Keep related authentication actions together; compact enough for the complete signup form. */
+.emerald-auth{gap:34px;margin-top:12px}.emerald-auth-card .cf-auth-main{gap:12px;padding:18px}.emerald-auth-card .cf-auth-main form{gap:9px!important}.emerald-auth-card .cf-auth-main .cf-input{min-height:35px}.emerald-auth-card .cf-auth-links{margin-top:0}.emerald-auth-card .cf-auth-main .cf-field{gap:3px}

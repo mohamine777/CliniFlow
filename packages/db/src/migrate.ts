@@ -11,7 +11,7 @@ export async function runMigrations(connectionString?: string): Promise<string[]
   const url =
     connectionString ??
     process.env.DATABASE_MIGRATION_URL ??
-    process.env.DATABASE_URL;
+    (process.env.NODE_ENV === 'production' ? undefined : process.env.DATABASE_URL);
   if (!url) {
     throw new Error('DATABASE_MIGRATION_URL is required to run migrations.');
   }
@@ -21,6 +21,8 @@ export async function runMigrations(connectionString?: string): Promise<string[]
   const applied: string[] = [];
 
   try {
+    // Serialize migration runners at the database level; released automatically on disconnect.
+    await client.query('SELECT pg_advisory_lock(741015, 1)');
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         name text PRIMARY KEY,
@@ -45,7 +47,31 @@ export async function runMigrations(connectionString?: string): Promise<string[]
       const sql = await readFile(path.join(migrationsDir, file), 'utf8');
       await client.query('BEGIN');
       try {
+        // On first cluster-wide creation, provision the restricted login from the
+        // explicitly configured application URL. Never embed a password in SQL.
+        const createsAppRole = file === '0002_rls.sql' &&
+          (await client.query("SELECT 1 FROM pg_roles WHERE rolname='cliniflow_app'")).rowCount === 0;
+        let rolePassword: string | undefined;
+        if (createsAppRole) {
+          const dbName = decodeURIComponent(new URL(url).pathname.slice(1));
+          const appUrl = dbName.endsWith('_test') ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL;
+          if (!appUrl) throw new Error('Configure the matching application database URL before first migration.');
+          const app = new URL(appUrl);
+          if (app.username !== 'cliniflow_app' || !app.password ||
+              decodeURIComponent(app.pathname.slice(1)) !== dbName) {
+            throw new Error('Application URL must specify cliniflow_app, a nonempty password, and the same database.');
+          }
+          rolePassword = decodeURIComponent(app.password);
+        }
         await client.query(sql);
+        if (rolePassword !== undefined) {
+          // PostgreSQL format(%L) safely quotes a runtime value, even with punctuation.
+          // Do not print the returned command or any connection strings.
+          const command = await client.query<{ sql: string }>(
+            "SELECT format('ALTER ROLE cliniflow_app PASSWORD %L', $1::text) AS sql", [rolePassword],
+          );
+          await client.query(command.rows[0]!.sql);
+        }
         await client.query(
           'INSERT INTO schema_migrations (name) VALUES ($1)',
           [file],
@@ -72,7 +98,9 @@ const isEntrypoint =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isEntrypoint) {
   runMigrations().catch((err: unknown) => {
-    console.error('Migration failed:', err);
+    console.error('Migration failed. Check the configured database, role and migration SQL.');
+    // Error details may contain credentials; only the exit status is emitted.
+    void err;
     process.exit(1);
   });
 }

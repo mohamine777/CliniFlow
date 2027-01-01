@@ -58,3 +58,8 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Production encrypted backup artifacts (keep outside source tree)
+*.dump.age
+*.dump.age.sha256
+.cliniflow-*

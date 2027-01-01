@@ -1,8 +1,14 @@
 # CliniFlow • Implementation Progress
 
+## Private Windows staging handoff (0017 Emerald)
+The production candidate is unchanged in application code and SQL. Added separate loopback-only Docker Compose staging config, generated local TLS/secrets, operator smoke helper and synthetic-only ephemeral OTP capture. Verified config statically, Node syntax, OpenSSL certificate/secret generation with repeat and malformed-input cases, and actual mock Nodemailer acceptance/refusal. Docker is not installed in this assistant environment; execution on the user’s Windows Docker Desktop is pending. Use infra/staging/README.md. No Cloudflare resource changed, no public deployment, no real patients.
+
+## Current follow-up — 2027-01-01: production readiness (0017)
+The Emerald 0016 security release is preserved. Production preparation includes fail-closed config, trusted proxy and secure session handling, safe logs and health probes, restricted SQL migration ledger, offline approved clinic provisioning, verified dependency remediation, production-only runtime, deployment/backup templates and a CI workflow candidate. No application UI source files changed. All work is local, using fresh disposable PostgreSQL and synthetic mail. Final fresh-cluster audit: 20/20 command groups PASS, zero failed/skipped; separate PROD-14 runtime smoke PASS, npm audit 0 recorded findings. Four French screenshots exactly match 0016. See `PRODUCTION-READINESS.md` and the final raw logs for verification, deployment guide, and blockers. **Next:** perform controlled private staging and recovery drill on an approved Docker host; do not publish or process real clinical data yet. The sections below are historical milestones, not current production status.
+
 ## Status
-- **Completed:** M0 (Local foundation), M1 (Marketplace), M2 (Staff operations), M3 (Live clinic pilot), M4 (Billing), M5 (Clinical simulation) and M6 (Marketplace pilot)
-- **Next milestone:** M7 readiness review. No deployment.
+- **Completed:** M0 (Local foundation) and M1 (Marketplace)
+- **Next milestone:** M2 (Staff operations) — stopped before M2 as instructed.
 - **Data boundary:** Synthetic demo fixtures only (`demo.json`). No real patient data, no external paid APIs, no deployment.
 
 ## Tested Environment & Dependency Versions
@@ -61,6 +67,7 @@
 ## Known Gaps (Honest Scope)
 - **Docker Compose execution:** Docker Desktop daemon was not running locally during this session, so `infra/docker-compose.yml` was authored but **not executed**; an isolated local PostgreSQL 19 cluster (`infra/init-local-pg.ps1`, port `5439`) was used instead for all live DB migrations and tests.
 - **Prisma `allowScripts` / client generation:** npm 11 warned about install scripts for `prisma` / `@prisma/client` / `@prisma/engines`; `prisma generate` was not run because runtime queries use `pg` directly with transaction-local `set_config` RLS scoping. `prisma/schema.prisma` is kept in sync as the declarative model.
+- **Visual browser audit for T15:** HTTP SSR, `dir="rtl"`/`dir="ltr"`, `<bdi>` usage, and translation key parity are verified; interactive keyboard-only mobile (360px) / desktop (1280px) visual screenshot checks in a live browser remain to be done interactively.
 - **What a user can click right now:** Filter published clinics by wilaya/specialty/date (`/ar`, `/fr`, `/en`), view doctor profile and available slots, sign in, confirm a booking (gets `C-024`), see it in My visits, cancel it and watch the slot reopen, and view clinic-scoped workspace overview (`/ar/admin`).
 - **Still unavailable (M2+):** Staff invitations/suspension, walk-in reception registration, patient activation codes, schedule editor UI, QR ticket issuance/scanner, waiting queue, doctor call controls, TV display, billing/invoices/printing, clinical notes, surgeries.
 
@@ -69,71 +76,21 @@
 2. Run earlier suites first: `npm.cmd run test` and `npm.cmd run test:e2e`.
 3. Begin **M2 • Staff operations** from `TASKS.md` (admin invites & suspension, receptionist file search, walk-in booking, patient activation codes, schedule editor with breaks/exceptions/capacity, QR + paper ticket and scanner with manual fallback, tests **T07–T09**).
 
-## UI refresh • design/cliniflow-studio
-- Updated header, directory, login, appointment picker, confirmation, tickets and clinic overview. Bundled fonts, inline coastal illustration, SVG mark and Lucide icons. Preserved API and database contracts. M2 has not started.
-- Fresh Linux workspace: npm ci --no-audit --no-fund, npm run build, npm run lint, npm run typecheck, npm test (6 passed), npm run test:e2e (6 passed on isolated PostgreSQL 19 with synthetic data).
-- T15: Playwright + headless Chromium against the Next.js production build and local Nest API. At 360 and 1280 px in AR, FR and EN, logged in, selected Tissemsilt/cardiology, used Tab/Enter for search, time selection, booking, receipt navigation and cancellation, then checked the admin summary. Captured full-page screenshots and checked horizontal overflow. Also checked empty results and reset at 768 px in English. No physical devices, Safari or screen readers tested.
-- Recheck with a clean development database: sign in as patientOne, filter by Tissemsilt and cardiology, book 10:30, then cancel in My visits. Confirm canceled visits no longer show arrival instructions. Use adminA for clinic metrics. Never use real patient data.
-- Local upgrade: stop the development web/API processes before npm ci, leave the existing database in place and follow RUN.md. No migration change or reseed required for this branch.
+## 2027-01-01 — Local 0014 reproducibility and security audit
+See AUDIT-RUN.md for source snapshot/reproduction, SECURITY-AUDIT.md for current status and audit-logs/ for all command outputs. This is an isolated reconstructed source snapshot, not a remote push. All migrations through 0014 are included. The old password literal in 0002 was detected, removed from the archive, and the application role is provisioned from runtime configuration on first creation. Existing roles are not silently changed. The lint-only theme comment changes do not alter design or behavior. No new features added. Fresh PostgreSQL 19/SCRAM, Node 24.24.0, npm 11.21.3, Next.js 15.5.31. Full suite: 13/15 commands passed; two failures (login rate limiting, encoded path traversal redirect), no skipped commands in final run. Original first failed build/lint and skipped runtime tests are preserved. Doctor deletion stays Partial pending database and historical-data retention assertions. Do not promote to production; next work is to address the security failures and then verify doctor deletion. No patient information or secrets included.
 
-## Blue interface • design/cliniflow-blue
-- Public homepage uses a cobalt banner and compact availability rows. Submitting the search (even without filters) opens the directory card layout. The back link restores submitted filters. The patient area uses ticket cards.
-- Booking groups slots by local day and time of day with a separate confirmation summary. On desktop, booking and clinic views use a navy side rail. Phone layouts use top navigation.
-- Clinic overview includes up to eight upcoming confirmed appointments. The doctor-only role sees their own agenda. Administrators and reception see the active clinic agenda. Aggregate counts remain clinic-wide. The new response includes start time, practitioner and room only. No change to schema or RLS. No patient check-in, payments, or staff editing added.
-- Verification: npm run lint, npm run typecheck, npm test (6), npm run test:e2e (7) with isolated PostgreSQL and synthetic fixtures. Browser flow in Chromium at 360 and 1280 pixels for Arabic, French and English: login, filter, select time, confirm, view, cancel and sign out. Checked receptionA, adminA and doctorD1, including clinic switching. No physical devices tested.
-- Run locally per RUN.md after npm ci. Restart both web and API together. No new environment keys or migration needed. M2 remains separate.
+## Emerald UI — 2027-01-01
+- Separate local copy of the audited 0014 snapshot; no API logic, permission policies, migrations, lockfile, database data, or remote repository changed. All 15 SQL migrations retained byte-for-byte.
+- Redesigned directory, booking, authentication (three cards), patient visits (two columns), and shared staff/TV/theme tokens. Restored all native operations, visit status counters in a collapsible section, 69-wilaya and 50-specialty filtering, AR RTL plus FR/EN, and dark/light mode.
+- Doctor profile editor now has an explicit entry point. The real saved professional picture is loaded in public directory and booking cards; removal returns to initials. Doctor biography/qualifications remain editable.
+- New tests: tests/audit/emerald-ui.py, tests/audit/emerald-auth-flow.py; full suite runner invokes both. Old browser test opens newly collapsed family form before the unchanged existing assertions.
+- Environment: Node v24.24.0, npm 11.21.3, PostgreSQL 19.0, Next.js 15.5.31, Python 3.12.16 and Chromium 158.0.8127.0. Each run used a fresh loopback SCRAM cluster and a disposable *_test database. The first Emerald run's browser groups failed because the system Chromium launcher had no binary; after installing the local Chromium binary, all functional browser groups passed. The third run additionally validates QR, reschedule selection, all-language OTP and retained appointment statistics. Raw logs 04, 05 and 06 are included as evidence.
+- Final `npm run audit:full`: 17 command groups, 15 PASS, 2 FAIL, 0 SKIPPED (exit 1). Production build, lint, typecheck, 9 unit tests, original T01–T06 (6/6), integration, schedule, reminder, 12 role-language browser checks, Emerald public photo/regression, three-language UI OTP signup/reset and targeted audit all passed. SEC-01 login throttle and SEC-04 encoded traversal remain known failures; SEC-02 and SEC-03/03b passed. Permanent doctor deletion remains Partial. See SECURITY-AUDIT.md.
+- No live Gmail, real patient data, production deployment, physical QR scanner or real device audio is used/tested. Re-run using AUDIT-RUN.md and the new EMERALD-UI.md; next recommended task is the two security blockers and end-to-end permanent-doctor deletion verification.
 
-
-## M2 — clinic operations on the blue branch
-
-- Stop the two Node servers and keep local PostgreSQL running. From the repository root run `npm.cmd ci`, `npm.cmd run build`, `npm.cmd run db:migrate`, then `npm.cmd run dev`. Migration 0005 adds invitations, pass digests, arrivals and closed shifts. Keep the existing .env and data. No reseed required.
-- Use /ar/admin, /fr/admin or /en/admin. adminA can invite doctors or secretaries, revoke invitations and suspend or restore membership. Hand off the private 24-hour activation code directly. New users choose their own identifier and password under the login form. No mail service.
-- doctorD2 can schedule a future session for 1–12 weeks, set appointment length, a break, capacity and a walk-in quota. Change or close an individual unbooked occurrence. The editor uses Algeria time and supports one break per occurrence.
-- receptionA can search, register without login, book, print or enable later activation after verification. Generate QR explicitly from a confirmed booking. Reissuing invalidates the earlier code. The reception photo picker decodes locally, with a verified manual alternative. Use the clinic day shown by the fixture clock. Only the arrival state is implemented. Live queue controls and TV belong to M3.
-- Tested with Node 24.24.0, npm 11.21.3, isolated PostgreSQL 19, qrcode.react 4.2.0 and jsqr 1.4.0. npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (10) passed. T07–09 include suspension, expiry, schedule repetition/replacement, reserved slots and concurrent redemption.
-- Chromium production build with synthetic accounts: Arabic doctor schedule at 360px, French walk-in booking and image-based QR admission, English admin invitation and activation, then Arabic secretary sign-in. No physical camera or paper printer tested. Pilot only. Review before M3.
-
-## M3 — live clinic pilot
-- Apply 0006_live_queue.sql using npm run db:migrate after building. See RUN.md section 9. No new dependencies. Synthetic data only.
-- Added staff and patient queue views, audited physician decisions, duty states, one active claim per practitioner across clinics, restricted display snapshots and explicit recall. A 12-hour display code is held in the TV tab. Pairing and revocation are admin-only.
-- Passed npm run typecheck, npm run lint, npm test (6), npm run build and npm run test:e2e (12 including nested T10/T11 on PostgreSQL 19). Next build reports the existing ESLint plugin discovery warning. T10/T11 continue T09 to exercise the same arrival.
-- Headless Chromium against the production web build: C-022 and C-024, reception arrival, patient priority request and doctor approval on C-024, 360px French doctor controls, English admin pairing, Arabic TV, offline blanking, silent recovery, explicit recall, consultation start/end and revocation. Instrumented speech synthesis verified utterance text and count. Physical audio and external TV hardware untested.
-- Pilot limitations: authenticated polling instead of socket transport, so very short calls between polls may be missed. One active pairing key per clinic. Browser speech depends on available voices. Doctor must resolve any active call before moving clinics. No automatic triage or billing. Review on the target devices before moving to M4.
-
-## M4 — cash desk and daily reconciliation
-- Migration 0007_billing.sql adds clinic-scoped, append-only invoices, service lines and payments. Apply with npm run db:migrate after build. RUN.md section 10 includes the walkthrough. No new dependencies or secrets.
-- Appointment-level price snapshot, unique invoice per completed visit, partial receipts and full linked corrections. Admin-only discount, reversal and reporting. Reception can issue, collect and reprint. The report distinguishes issued value, gross receipts, reversals, net and cumulative end-of-day receivables.
-- npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (13 on isolated PostgreSQL 19) passed. Existing Next ESLint plugin warning remains. Nested T12 continues T09–T11, tests competing payments, replay and changed payloads, overpayment, cross-clinic access, reversal and reconciliation.
-- Chromium production build: Arabic admin applied 100.25 DZD discount, French reception at 360px recorded 1000.50 and 1499.50 on a second invoice, English admin reversed 1499.50 and verified net 1000.50. Checked prior day and rendered PDF prints at A4 and 80 mm. A short report and three-entry receipt each fit one page. Physical printers untested.
-- Pilot scope: one service per completed visit, full payment reversal only, manual recording of external transactions. No external charges, refunds, statutory tax logic or fiscal certification. Review with qualified local advisors before operational use. No deployment.
-
-## M5 — clinic-scoped medical records and theatre simulation
-- Apply migration 0008 after building. RUN.md section 11 documents the walkthrough. No new dependencies or environment keys. No real patient data or external integrations.
-- The assigned practitioner on a consulting/completed visit is the care grant. Both API and PostgreSQL check the clinician. Private append-only notes, reviewed summaries and clinician-entered prescription drafts use versioned templates. Released snapshots are separately scoped to active self links. Review, withdrawal, chart access and procedure changes are audited without storing clinical text in the audit details.
-- Scheduling reserves the surgeon, anesthesia unit, room and kit together. The database exclusion constraints cover preparation and cleanup. Cancellation releases all allocations. The directory and reception slot lists now account for occupied rooms.
-- npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (15 including T13 and T14) passed on isolated PostgreSQL 19. Next still warns about ESLint plugin discovery. Verified both upgrade on an existing synthetic database and fresh test creation.
-- Chromium production web build: saved a note, issued a reviewed demo prescription, opened and printed it from the Arabic patient portal, scheduled and cancelled a theatre block, and checked the French doctor screen and Arabic patient screen at 360 px. PDF output contained the released text, without the private note or ticket list.
-- Limitations: fixed v1 templates with cardiology, dental and general labels, one synthetic operating roster and one anesthesia team as a resource. No team delegation, medical advice, individual anesthesia credentials, external pharmacy connection, digital signatures, file uploads or real prescribing. Existing printed copies cannot be withdrawn. Obtain clinical and privacy review before considering actual use. No M6 work.
-
-## M6 — marketplace pilot
-- Apply migrations 0009 and 0010 after building. RUN.md section 12 documents the walkthrough. No new dependencies or credentials.
-- Authenticated clinic applications and operator decisions provision a scoped admin and initial room. Added scheduling modes, atomic moves with history, opt-in ten-minute offers, in-app reminders, revocable schedule-only sharing, and admin metrics.
-- npm run lint, npm run typecheck, npm test (6), npm run build and npm run test:e2e (17) passed with synthetic data and isolated PostgreSQL. T16 covers rollback, expiry and exclusive claims. Tests also covered family revocation, reminder opt-in, a denied operator analytics request and removal of existing membership access. Existing Next ESLint plugin discovery warning remains.
-- Chromium production web build: an English patient moved 14:00 to 16:00. A second Arabic patient at 360px joined the original slot's list and claimed it. Verified in-app reminder, family invitation, acceptance and removal. French admin loaded the 30-day series and submitted a clinic application. Operator approved in English.
-- Limitations: rescheduling within the same service, one offer per slot, periodic polling, in-app delivery only, no dependent identities or delegated edits. Hybrid walk-in suggestions are calculated in the desk UI and validated at booking. Pilot review required before any live use. No M7 deployment.
-
-## Pre-M7 account review
-
-Added patient signup, role routing, clinic doctor provisioning, activation rotation, profile editing and scoped archival. Apply 0011_accounts.sql with db:migrate before starting the updated app. Synthetic data only. Lint, typecheck, production build, 6 unit tests and 18 PostgreSQL integration tests passed. Headless Chromium checked login widths at 360px in AR/FR/EN, Arabic registration and patient login, desktop admin creation, doctor activation and login, profile editing and removal. No Windows device validation or production rollout. Public signup has no contact verification. Production rollout requires abuse controls and identity verification review.
-
-## Algeria directory and clinic registration
-
-Shared list of 69 wilayas (JORADP 40, 3 June 2026) with Arabic and Latin names, numeric lookup, a searchable responsive directory dialog and validated clinic application selection. Existing clinic data left unchanged. No migration or seed required for this change. A wilaya may have no published results.
-
-Lint, typecheck, production build, 7 unit tests and 18 PostgreSQL tests passed. Chromium checked AR 360px, FR 1280px and EN 390px, all 69 choices, keyboard selection, numeric and bilingual lookup, and selection of 69. Synthetic Tissemsilt queries returned two results in each spelling.
-
-## M7 • 2026-12-31
-
-Preserved the existing interface. Updated the existing offline message in AR/FR/EN, blocked offline writes through apiFetch, rechecked the session after reconnect and added privacy headers. No new routes, schema changes, dependencies or seed changes.
-
-Local synthetic verification passed with npm run lint, npm run typecheck, npm test (7), npm run build and npm run test:e2e (19). Tested the final web build again with npm run build -w @cliniflow/web. Headless Chromium on port 3010 through API 4010, PostgreSQL 5739. Open /ar/login, /fr/login or /en/login, disconnect, submit synthetic input, reconnect. Each banner appeared and cleared after session verification with zero POST requests queued or sent. Separate API test discarded a successful booking response then replayed the key and checked a single database row. Run node infra/rehearse-restore.mjs for the cold restore exercise. RELEASE.md records evidence, remaining gates and rollback. Standard local startup still uses RUN.md. No real patient data or deployment.
+## 2027-01-01 — إغلاق المشكلتين الأمنيتين + التحقق من حذف الطبيب (Emerald 0016)
+- نفّذنا 0015 (تحديد محاولات الدخول في PostgreSQL) و0016 (حذف حساب الطبيب المؤهل وإيقاف ظهوره مع حفظ تاريخ العلاج والفواتير). رفضنا المسارات المشفّرة وغير المعتمدة في next. لم نغير CSS أو التخطيط أو زر الوضع الليلي/النهاري أو الصورة الشخصية.
+- الاختبارات الجديدة: SEC-01a–d لتزامن الطلبات والبريد/الهاتف وIP وRLS؛ SEC-04: 17 حالة في Chromium؛ DEL-01a–e للصلاحيات، الجلسات، حساب الطبيب المشترك، المواعيد والجراحة والملفات الطبية. SEC-02 وSEC-03/03b أُعيد التحقق منهما.
+- المحاولة الأولى فشلت في البناء وفحص الأنواع؛ تم إصلاح اختيار المسار الصارم دون تغيير بصري. النتيجة النهائية على قاعدة PostgreSQL 19 جديدة: 18/18 مجموعة ناجحة، صفر فشل وصفر تخطٍّ (exit 0). 9/9 وحدة، 6/6 قبول، 17/17 تحويل، 6/6 أمن API، 1/1 حذف الطبيب بعد التحقق الكامل. راجع audit-logs/07-security-first-suite.txt و08-security-targeted-suite.txt و09-security-final-full-suite.txt وSECURITY-AUDIT.md.
+- طريقة الاستئناف: فك النسخة في مجلد مستقل، احفظ إعداداتك المحلية والبيانات، شغّل npm ci ثم build وdb:migrate وdev. لا تُشغّل seed أو reset على بيانات موجودة. للتدقيق استخدم قاعدة _test منفصلة كما في AUDIT-RUN.md. لا رفع إلى GitHub، لا وصول إلى بيانات حقيقية.
+- المتبقي قبل النشر الحقيقي: ضبط مصدر IP موثوق خلف الوكيل/الحافة ومعايرة الحدود، تحقق مستقل من الأمن والتشغيل، بريد Gmail حقيقي وأجهزة QR والصوت. لا تدّعي النسخة جاهزية طبية أو امتثالاً قانونياً.

@@ -1,13 +1,13 @@
 .ops {
-  background: white;
-  color: #173252;
-  border: 1px solid #d6e3f5;
-  border-radius: 20px;
-  margin: 18px 0;
-  padding: clamp(12px, 2vw, 24px);
+  background: var(--cf-surface, #ffffff);
+  color: var(--cf-text, #0f172a);
+  border: 1px solid var(--cf-border, #e2e8f0);
+  border-radius: 16px;
+  margin: 0;
+  padding: clamp(14px, 2vw, 22px);
   min-width: 0;
   font-size: 14px;
-  box-shadow: 0 5px 24px #17478708;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 .ops fieldset,
 .ops details,
@@ -15,26 +15,26 @@
 .ops aside,
 .ops p {
   min-width: 0;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 .ops summary,
 .ops button {
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ops summary {
-  color: #155bd4;
+  color: var(--cf-primary-hover, #0f766e);
 }
 .ops button:disabled {
   opacity: 0.48;
-  cursor: default;
+  cursor: not-allowed;
 }
 .ops form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   align-items: end;
   gap: 14px;
-  padding: 16px 0;
+  padding: 14px 0;
 }
 details.ops form {
   grid-template-columns: 1fr;
@@ -45,22 +45,25 @@ details.ops form {
   font-size: 13px;
   min-width: 0;
   font-weight: 600;
+  color: var(--cf-text, #0f172a);
 }
 .ops input,
 .ops select {
   width: 100%;
   min-width: 0;
-  background: white;
-  border: 1px solid #c7d8ec;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   min-height: 44px;
   border-radius: 10px;
-  padding: 8px;
-  color: #103468;
+  padding: 8px 10px;
+  color: #0f172a;
   font-weight: 500;
 }
-.ops :focus-visible {
-  outline: 3px solid #4285ef;
-  outline-offset: 2px;
+.ops input:focus,
+.ops select:focus {
+  outline: none;
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
 }
 .switches,
 .oprow {
@@ -74,20 +77,24 @@ details.ops form {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 9px;
-  border-radius: 12px;
-  background: #edf5ff;
-  color: #154eab;
-  padding: 13px;
+  gap: 8px;
+  min-height: 42px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  padding: 10px 14px;
+  transition: all 140ms ease;
 }
 .switches [aria-pressed='true'],
 .switches button:hover {
-  background: #115bde;
-  color: white;
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
 }
 .oprow {
   padding: 14px 0;
-  border-top: 1px solid #e6eef8;
+  border-top: 1px solid #f1f5f9;
   overflow-wrap: anywhere;
 }
 .oprow > :first-child {
@@ -96,37 +103,41 @@ details.ops form {
 .ops aside,
 .ops [role='status'],
 .ops [role='alert'] {
-  padding: 12px;
+  padding: 12px 14px;
   border-radius: 10px;
-  color: #08654c;
-  background: #edfbf6;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
 }
 .ops [role='alert'] {
-  background: #fff2f1;
-  color: #952720;
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
 }
 .pass {
   margin: auto;
-  border-radius: 22px;
-  background: white;
-  color: #113258;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
   text-align: center;
-  padding: 25px;
+  padding: 28px;
   max-width: min(94vw, 410px);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
 }
 .pass::backdrop {
-  background: #071f48a6;
+  background: rgba(15, 23, 42, 0.65);
 }
 .pass svg {
-  margin: auto;
+  margin: 10px auto;
 }
 .pass h2 {
   font-size: 32px;
   font-weight: 800;
-  color: #165cd9;
+  color: #0d9488;
 }
 .pass button {
-  margin: 14px 3px 0;
+  margin: 14px 4px 0;
 }
 @media print {
   body:has(dialog.pass[open]) * {
@@ -140,9 +151,11 @@ details.ops form {
     position: fixed;
     inset: 0 auto auto 0;
     margin: 0;
+    border: 0;
+    box-shadow: none;
   }
   dialog.pass::backdrop {
-    background: white;
+    background: #ffffff;
   }
   .pass button {
     display: none !important;

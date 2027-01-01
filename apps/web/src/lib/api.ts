@@ -10,6 +10,7 @@ export interface SessionInfo {
     identifier: string;
     displayName: string;
     preferredLocale: Locale;
+    preferredWilaya?: string | null;
   };
   isOperator: boolean;
   memberships: Array<{
@@ -56,10 +57,6 @@ export async function apiFetch<T>(
   path: string,
   options?: RequestInit & { csrfToken?: string; idempotencyKey?: string },
 ): Promise<T> {
-  // Offline actions must never be silently queued or replayed.
-  if (typeof navigator !== 'undefined' && !navigator.onLine && !['GET','HEAD'].includes((options?.method??'GET').toUpperCase())) {
-    throw new TypeError('Offline');
-  }
   const headers = new Headers(options?.headers);
   if (options?.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');

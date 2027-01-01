@@ -1,0 +1,14 @@
+2027-01-01 — Windows Docker staging handoff, local verification only.
+Account inspection: Cloudflare domains 0, active tunnels 0; Containers endpoint refused without Workers Paid plan; Access not enabled. No account mutations.
+Node version: v24.24.0
+Actual local verification:
+node --check infra/staging/staging.mjs: exit 0
+node --check infra/staging/staging-mail.mjs: exit 0
+PASS: compose YAML topology, isolated database, API mail isolation, private loopback only
+PASS: real openssl certificate and unique local secrets; rerun preserves existing settings
+openssl verify -CAfile [temporary localhost certificate] -verify_hostname localhost [same cert]: OK
+Deliberate invalid settings: Staging: Invalid local staging settings. Do not paste production secrets. (expected exit 1)
+PASS: actual mocked Nodemailer capture for .test and refusal of non-.test address; no external send
+PASS: mock transport refuses non-staging origin
+Docker start attempt: Staging: Docker Desktop is not installed or docker is not in PATH. (expected exit 1 in assistant environment)
+The actual Compose build, image availability and runtime, Nginx and browser tests remain pending on Windows. The previous 0017 twenty-group test result is separate evidence and was not rerun for this infra-only handoff.

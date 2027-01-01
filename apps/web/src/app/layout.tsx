@@ -4,10 +4,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import './operations.css';
 import './live.css';
-import './billing.css';
-import './chart.css';
-import './market.css';
-import './regions.css';
+import './emerald.css';
 
 export const metadata: Metadata = {
   title: 'CliniFlow',

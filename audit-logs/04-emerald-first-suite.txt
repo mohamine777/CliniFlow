@@ -1,0 +1,566 @@
+waiting for server to start.... done
+server started
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 audit:full
+> node tests/audit/run-full.mjs
+
+
+===== production build =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 build
+> npm --workspace=@cliniflow/contracts run build && npm --workspace=@cliniflow/db run build && npm --workspace=@cliniflow/api run build && npm --workspace=@cliniflow/web run build
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/db@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 build
+> tsc -p tsconfig.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/web@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 2.8s
+   Linting and checking validity of types ...
+
+ ⚠ The Next.js plugin was not detected in your ESLint configuration. See https://nextjs.org/docs/app/api-reference/config/eslint#migrating-existing-config
+   Collecting page data ...
+   Generating static pages (0/5) ...
+   Generating static pages (1/5) 
+   Generating static pages (2/5) 
+   Generating static pages (3/5) 
+ ✓ Generating static pages (5/5)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                      122 B         103 kB
+├ ○ /_not-found                            987 B         104 kB
+├ ƒ /[lang]                              8.27 kB         150 kB
+├ ƒ /[lang]/admin                        11.4 kB         175 kB
+├ ƒ /[lang]/affiliations/[id]            4.42 kB         163 kB
+├ ƒ /[lang]/forgot-password                132 B         159 kB
+├ ƒ /[lang]/login                          133 B         159 kB
+├ ƒ /[lang]/register                       132 B         159 kB
+├ ƒ /[lang]/visits                       4.26 kB         167 kB
+├ ○ /icon.svg                                0 B            0 B
+└ ƒ /tv/[lang]                           4.26 kB         107 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/18-82ef1e77762519df.js        46.6 kB
+  ├ chunks/87c73c54-24122e7b92478d00.js  54.2 kB
+  └ other shared chunks (total)          1.96 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+===== production build EXIT 0 =====
+
+===== lint =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 lint
+> eslint packages apps tests --max-warnings=0
+
+===== lint EXIT 0 =====
+
+===== typecheck =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 typecheck
+> npm --workspace=@cliniflow/contracts run typecheck && npm --workspace=@cliniflow/db run typecheck && npm --workspace=@cliniflow/api run typecheck && npm --workspace=@cliniflow/web run typecheck && npm --workspace=@cliniflow/tests-e2e run typecheck
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/db@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/web@0.1.0 typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/tests-e2e@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+===== typecheck EXIT 0 =====
+
+===== unit tests =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 test
+> npm --workspace=@cliniflow/contracts run test && npm --workspace=@cliniflow/api run test
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/contracts@0.1.0 test
+> node --test dist/contracts.test.js
+
+✔ createBookingSchema rejects unrecognized fields (e.g., userId) (1.359828ms)
+✔ loginSchema accepts valid credentials and rejects extra keys (0.25481ms)
+✔ all locales share identical translation keys and interpolate properly (0.65708ms)
+✔ formatDzd formats centimes cleanly (15.258348ms)
+✔ ALGERIA_WILAYAS includes all 69 official wilayas with trilingual labels (1.684152ms)
+✔ OTP contacts use canonical email and Algerian mobile formats (0.423041ms)
+✔ OTP and password reset are email-only in every locale (1.398125ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100.290839
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/api@0.1.0 test
+> node --test dist/api.unit.test.js
+
+✔ scrypt password hashing verifies matching password and rejects wrong password (115.571475ms)
+✔ clock adapter honors TEST_CLOCK_ISO in test mode and ignores it in production (1.660877ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 223.026623
+===== unit tests EXIT 0 =====
+
+===== SEC-03 static migration password check =====
+✔ SEC-03: 0002 does not contain a hardcoded password literal for database roles (0.738232ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.347039
+===== SEC-03 static migration password check EXIT 0 =====
+
+===== original acceptance suite T01-T06 =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> cliniflow@0.1.0 test:e2e
+> npm --workspace=@cliniflow/tests-e2e run test
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @cliniflow/tests-e2e@0.1.0 test
+> tsc -p tsconfig.json && node --test --test-concurrency=1 dist/acceptance.test.js
+
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T01: idempotent double seed, health reports non-owner role, login/logout revokes cookie (1490.900328ms)
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T02: strict tenant isolation across clinics, pooled connection reuse, and operator denial (414.456512ms)
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T03: directory filter shows Tissemsilt cardio 10:30 only (2,500 DZD) and hides unpublished Clinic B (316.098429ms)
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T04: concurrent booking for the last seat yields exactly one 201 (C-024) and one 409 SLOT_TAKEN (491.368395ms)
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T05: idempotent booking replay, unauthorized cancel denied, double cancel blocked, slot reopens once (466.696595ms)
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+✔ T06: cross-clinic D1 overlap rejected without leaking Clinic A; adjacent time permitted; DB exclusion enforced (373.465749ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3961.573741
+===== original acceptance suite T01-T06 EXIT 0 =====
+
+===== clean DB for review integration and browser =====
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+===== clean DB for review integration and browser EXIT 0 =====
+
+===== dashboard integration review =====
+ADMIN: role scope, edit doctor, revoke session, delete PASS
+SECRETARY: direct account, OTP verification and password recovery (mock mail) PASS
+DOCTOR/TV: QR arrival, queue, priority, consultation, draft/version, prescription, completion, payment, rating, surgery PASS
+PATIENT: full-shift reschedule, old QR invalidation, family isolation, paid cancellation, historical bookings, SQL privacy PASS
+===== dashboard integration review EXIT 0 =====
+
+===== reminder worker (mock mail) =====
+GMAIL reminder worker (mock): single delivery, no medical data, duplicate suppressed PASS
+===== reminder worker (mock mail) EXIT 0 =====
+
+===== schedule review =====
+Schedule creation, reserved walk-ins, break, cross-clinic collision, replacement, closure PASS
+===== schedule review EXIT 0 =====
+
+===== 12 role-language browser review =====
+Traceback (most recent call last):
+  File "/workspace/scratch/9d5d98d7d2f8/emerald-release/CliniFlow/tests/audit/review-ui.py", line 15, in <module>
+    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-gpu'])
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 16702, in launch
+    self._sync(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_browser_type.py", line 97, in launch
+    await self._channel.send(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-gpu --user-data-dir=/tmp/playwright_chromiumdev_profile-JKt2Nk --remote-debugging-pipe --no-startup-window
+<launched> pid=854
+[pid=854][err] /usr/bin/chromium: 9: [: 5224620032: unexpected operator
+[pid=854][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+Call log:
+  - <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-gpu --user-data-dir=/tmp/playwright_chromiumdev_profile-JKt2Nk --remote-debugging-pipe --no-startup-window
+  - <launched> pid=854
+  - [pid=854][err] /usr/bin/chromium: 9: [: 5224620032: unexpected operator
+  - [pid=854][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+  - [pid=854] <gracefully close start>
+  - [pid=854] <kill>
+  - [pid=854] <will force kill>
+  - [pid=854] exception while trying to kill process: Error: kill ESRCH
+  - [pid=854] <process did exit: exitCode=127, signal=null>
+  - [pid=854] starting temporary directories cleanup
+  - [pid=854] finished temporary directories cleanup
+  - [pid=854] <gracefully close end>
+
+===== 12 role-language browser review EXIT 1 =====
+
+===== Emerald UI and public doctor photo =====
+Traceback (most recent call last):
+  File "/workspace/scratch/9d5d98d7d2f8/emerald-release/CliniFlow/tests/audit/emerald-ui.py", line 29, in <module>
+    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-gpu'])
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 16702, in launch
+    self._sync(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_browser_type.py", line 97, in launch
+    await self._channel.send(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-gpu --user-data-dir=/tmp/playwright_chromiumdev_profile-R2iRRL --remote-debugging-pipe --no-startup-window
+<launched> pid=881
+[pid=881][err] /usr/bin/chromium: 9: [: 5224620032: unexpected operator
+[pid=881][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+Call log:
+  - <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-gpu --user-data-dir=/tmp/playwright_chromiumdev_profile-R2iRRL --remote-debugging-pipe --no-startup-window
+  - <launched> pid=881
+  - [pid=881][err] /usr/bin/chromium: 9: [: 5224620032: unexpected operator
+  - [pid=881][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+  - [pid=881] <gracefully close start>
+  - [pid=881] <kill>
+  - [pid=881] <will force kill>
+  - [pid=881] exception while trying to kill process: Error: kill ESRCH
+  - [pid=881] <process did exit: exitCode=127, signal=null>
+  - [pid=881] starting temporary directories cleanup
+  - [pid=881] finished temporary directories cleanup
+  - [pid=881] <gracefully close end>
+
+===== Emerald UI and public doctor photo EXIT 1 =====
+
+===== SEC-04 browser login next redirects =====
+setUpClass (__main__.RedirectTests) ... ERROR
+
+======================================================================
+ERROR: setUpClass (__main__.RedirectTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/9d5d98d7d2f8/emerald-release/CliniFlow/tests/audit/redirect_test.py", line 10, in setUpClass
+    cls.browser=cls.p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-gpu'])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 16702, in launch
+    self._sync(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_browser_type.py", line 97, in launch
+    await self._channel.send(
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TargetClosedError: BrowserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-gpu --user-data-dir=/tmp/playwright_chromiumdev_profile-LvWuCX --remote-debugging-pipe --no-startup-window
+<launched> pid=908
+[pid=908][err] /usr/bin/chromium: 9: [: 5224620032: unexpected operator
+[pid=908][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+Call log:
+  - <launching> /usr/bin/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-gpu --user-data-dir=/tmp/playwright_chromiumdev_profile-LvWuCX --remote-debugging-pipe --no-startup-window
+  - <launched> pid=908
+  - [pid=908][err] /usr/bin/chromium: 9: [: 5224620032: unexpected operator
+  - [pid=908][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+  - [pid=908] <gracefully close start>
+  - [pid=908] <kill>
+  - [pid=908] <will force kill>
+  - [pid=908] exception while trying to kill process: Error: kill ESRCH
+  - [pid=908] <process did exit: exitCode=127, signal=null>
+  - [pid=908] starting temporary directories cleanup
+  - [pid=908] finished temporary directories cleanup
+  - [pid=908] <gracefully close end>
+
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.326s
+
+FAILED (errors=1)
+===== SEC-04 browser login next redirects EXIT 5 =====
+
+===== clean DB for targeted audit and security =====
+Reset isolated test database: cliniflow_emerald_test
+Applied migration: 0001_init.sql
+Applied migration: 0002_rls.sql
+Applied migration: 0003_booking_locks.sql
+Applied migration: 0004_patient_cancel_rls.sql
+Applied migration: 0005_operations.sql
+Applied migration: 0006_live_queue.sql
+Applied migration: 0006b_algerian_names.sql
+Applied migration: 0007_user_wilaya.sql
+Applied migration: 0008_contact_verification.sql
+Applied migration: 0009_verified_mobile.sql
+Applied migration: 0010_email_otp.sql
+Applied migration: 0011_doctor_accounts.sql
+Applied migration: 0012_specialties_secretaries.sql
+Applied migration: 0013_care_features.sql
+Applied migration: 0014_dashboard_review.sql
+Seed complete (synthetic demo, visitDay=2027-01-05).
+===== clean DB for targeted audit and security EXIT 0 =====
+
+===== AUD-01 to AUD-04 targeted audit =====
+AUD-01 secretary create/edit/delete: database rows removed, sessions revoked, clinic authorization PASS
+AUD-02 50 specialties in API/DB with AR/FR/EN labels PASS
+AUD-03 secretary reschedule + patient cancellation: slot/revision persisted, unauthorized cancel denied, capacity released PASS
+AUD-04 ar signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+AUD-04 fr signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+AUD-04 en signup + email OTP + password recovery (mock), phone login, locale persisted PASS
+===== AUD-01 to AUD-04 targeted audit EXIT 0 =====
+
+===== SEC-01 SEC-02 SEC-03b =====
+SEC-01 observed HTTP statuses: 401,401,401,401,401,401,401,401,401,401,401,401
+✖ SEC-01: repeated failed password login is rate limited (429 within 12 attempts) (415.339181ms)
+SEC-02 other doctor HTTP: 404 shift rows before/after: 0 0
+SEC-02 own doctor HTTP: 201
+✔ SEC-02: physician cannot create shifts for a different physician; no DB change (56.048127ms)
+SEC-03b role: cliniflow_app superuser: false bypass RLS: false
+SEC-03b wrong DB password rejected
+✔ SEC-03b: application authenticates with configured password and limited role (15.689782ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 606.329429
+
+✖ failing tests:
+
+test at tests/audit/security.test.mjs:14:1
+✖ SEC-01: repeated failed password login is rate limited (429 within 12 attempts) (415.339181ms)
+  AssertionError [ERR_ASSERTION]: No rate limit observed after 12 failed logins
+      at TestContext.<anonymous> (file:///workspace/scratch/9d5d98d7d2f8/emerald-release/CliniFlow/tests/audit/security.test.mjs:18:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+===== SEC-01 SEC-02 SEC-03b EXIT 1 =====
+
+===== SUITE COMMAND SUMMARY =====
+production build: PASS
+lint: PASS
+typecheck: PASS
+unit tests: PASS
+SEC-03 static migration password check: PASS
+original acceptance suite T01-T06: PASS
+clean DB for review integration and browser: PASS
+dashboard integration review: PASS
+reminder worker (mock mail): PASS
+schedule review: PASS
+12 role-language browser review: FAIL (exit 1)
+Emerald UI and public doctor photo: FAIL (exit 1)
+SEC-04 browser login next redirects: FAIL (exit 5)
+clean DB for targeted audit and security: PASS
+AUD-01 to AUD-04 targeted audit: PASS
+SEC-01 SEC-02 SEC-03b: FAIL (exit 1)
+Commands: 16 passed: 12 failed: 4 skipped: 0
+waiting for server to shut down.... done
+server stopped

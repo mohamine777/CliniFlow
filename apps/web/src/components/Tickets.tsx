@@ -20,10 +20,12 @@ export function Ticket({
   appointmentId,
   clinicId,
   locale,
+  inline = false,
 }: {
   appointmentId: string;
   clinicId?: string;
   locale: Locale;
+  inline?: boolean;
 }) {
   const { session } = useAuth(),
     l = words(locale);
@@ -50,19 +52,20 @@ export function Ticket({
   }
   return (
     <div>
-      <button
-        className="cf-btn-secondary"
+      {inline&&<div className="emerald-qr-preview">{pass?<QRCodeSVG value={pass.token} size={116} marginSize={2}/>:<QrCode size={48} aria-hidden/>}<span>{l("Billet QR","تذكرة QR","QR ticket")}</span>{!pass&&<><button className="cf-btn cf-btn-primary cf-btn-sm" type="button" disabled={busy} onClick={()=>void issue()}>{l("Générer","إصدار الرمز","Generate")}</button><small>{l("Remplace le QR précédent, le cas échéant.","يستبدل الرمز السابق إن وجد.","Replaces any previous QR.")}</small></>}{error&&<p role="alert">{l("Billet indisponible","التذكرة غير متاحة","Ticket unavailable")}</p>}</div>}
+      {(!inline||pass)&&<button
+        className="cf-btn cf-btn-secondary cf-btn-sm"
         type="button"
         onClick={() => dialog.current?.showModal()}
       >
         <QrCode size={17} />
-        {l('Billet QR', 'تذكرة QR', 'QR ticket')}
-      </button>
+        {inline?l('Imprimer','طباعة','Print'):l('Billet QR','تذكرة QR','QR ticket')}
+      </button>}
       <dialog
         className="pass"
         ref={dialog}
         onClose={() => {
-          set(undefined);
+          if(!inline)set(undefined);
           fail(false);
         }}
       >
@@ -79,6 +82,7 @@ export function Ticket({
             <p>
               {l('Salle', 'القاعة', 'Room')} {pass.room}
             </p>
+            {inline&&<button type="button" className="cf-btn-secondary" disabled={busy} onClick={()=>{if(window.confirm(l("Un nouveau QR invalide le précédent.","إصدار رمز جديد يلغي الرمز السابق.","A new QR replaces the previous one.")))void issue()}}>{l("Nouveau QR","رمز جديد","New QR")}</button>}
             <button className="cf-btn-primary" onClick={() => window.print()}>
               <Printer size={16} />
               {l('Imprimer', 'طباعة', 'Print')}
@@ -167,7 +171,7 @@ export function Activation({ locale }: { locale: Locale }) {
             name="identifier"
             dir="ltr"
             required
-            pattern={String.raw`[a-zA-Z0-9._\-]{3,60}`}
+            pattern="[a-zA-Z0-9._\\-]{3,60}"
             autoComplete="username"
           />
         </label>
