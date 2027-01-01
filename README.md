@@ -28,6 +28,9 @@
   <a href="#security-and-release-status">Security</a>
 </p>
 
+> [!NOTE]
+> **Source branch:** The default `main` branch preserves the original project foundation. The features, setup instructions and verification results below describe the current [production candidate](https://github.com/mohamine777/CliniFlow/tree/release/production-candidate). Use that branch to explore or run the latest implementation.
+
 > [!IMPORTANT]
 > This is a **locally verified release candidate**, intended for development and synthetic-data staging. It is not a live healthcare service or a certified clinical system. Real infrastructure, recovery, privacy, and clinical release gates remain open. Do not enter real patient information.
 
@@ -148,7 +151,7 @@ Once the health checks pass, open one of the local language routes:
 
 This helper generates private, distinct credentials and a local TLS certificate, starts an isolated staging database, and checks the application over HTTPS. This mode uses synthetic email capture only; use addresses ending in `@example.test`. There are no shared default login credentials.
 
-Follow the [staging guide](infra/staging/README.md) to verify the certificate, obtain a synthetic OTP privately, and provision the first synthetic clinic administrator. Do not disable TLS validation or expose this staging mode to the Internet.
+Follow the [staging guide](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/infra/staging/README.md) to verify the certificate, obtain a synthetic OTP privately, and provision the first synthetic clinic administrator. Do not disable TLS validation or expose this staging mode to the Internet.
 
 ```bash
 node infra/staging/staging.mjs status
@@ -160,7 +163,7 @@ Stopping preserves the isolated staging database volume.
 
 ### Option B — Local development
 
-Requirements: Node.js 24 recommended, npm and an isolated local PostgreSQL instance. Follow [AUDIT-RUN.md](AUDIT-RUN.md) for the required private configuration and database setup, or [RUN.md](RUN.md) for Windows commands.
+Requirements: Node.js 24 recommended, npm and an isolated local PostgreSQL instance. Follow [AUDIT-RUN.md](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/AUDIT-RUN.md) for the required private configuration and database setup, or [RUN.md](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/RUN.md) for Windows commands.
 
 ```bash
 npm ci
@@ -190,7 +193,7 @@ The final release-candidate regression was executed against a fresh, isolated Po
 | Production-only dependency runtime smoke test | Passed |
 | Final npm dependency advisory scan | 0 known findings at the time of the recorded audit |
 
-Evidence: [final regression output](audit-logs/21-production-final-full-suite.txt), [production runtime smoke](audit-logs/19-production-runtime-verified.txt), [dependency audit](audit-logs/17-production-npm-audit-all-after.json), and [security audit](SECURITY-AUDIT.md).
+Evidence: [final regression output](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/audit-logs/21-production-final-full-suite.txt), [production runtime smoke](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/audit-logs/19-production-runtime-verified.txt), [dependency audit](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/audit-logs/17-production-npm-audit-all-after.json), and [security audit](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/SECURITY-AUDIT.md).
 
 To repeat project checks:
 
@@ -207,13 +210,13 @@ For the complete integration, security, and browser regression:
 npm run audit:full
 ```
 
-The full runner requires an explicitly configured disposable localhost database ending in `_test`, Python Playwright, Pillow, PyYAML, Chromium, and the local ports listed in [AUDIT-RUN.md](AUDIT-RUN.md). It resets the test schema; **never point it at development or production data**.
+The full runner requires an explicitly configured disposable localhost database ending in `_test`, Python Playwright, Pillow, PyYAML, Chromium, and the local ports listed in [AUDIT-RUN.md](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/AUDIT-RUN.md). It resets the test schema; **never point it at development or production data**.
 
 The separate Windows staging preflight was validated locally, including certificate generation, mock email restrictions and static network configuration. Its actual Docker/Nginx execution still requires a private host. The GitHub Actions configuration has not yet been verified by a completed workflow run.
 
 ## Security and release status
 
-The current source includes:
+The production-candidate source includes:
 
 - Durable login throttling and safe post-login navigation.
 - Strict clinic and role authorization with database-enforced Row-Level Security.
@@ -227,18 +230,18 @@ Secrets must remain outside source control. Never reuse historical development-o
 
 **Before any real deployment:** validate the infrastructure and valid-domain TLS, rehearse encrypted backup and recovery, verify actual email delivery and physical clinic workflows, implement the required staff authentication policy, and complete independent security, privacy and clinical governance reviews. The recorded dependency audit is time-bound, not proof that the system is vulnerability-free.
 
-See [Production Readiness](PRODUCTION-READINESS.md) and [Security Audit](SECURITY-AUDIT.md) for precise evidence, boundaries and outstanding release gates.
+See [Production Readiness](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/PRODUCTION-READINESS.md) and [Security Audit](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/SECURITY-AUDIT.md) for precise evidence, boundaries and outstanding release gates.
 
 ## Documentation
 
 | Document | Purpose |
 | --- | --- |
-| [Product requirements](PRD.md) | Role definitions, scheduling rules and intended product scope |
-| [Architecture](ARCHITECTURE.md) · [Database](DATABASE.md) · [API contract](API.md) | System boundaries, persistence and API behavior |
-| [Emerald UI](EMERALD-UI.md) · [Design system](DESIGN_SYSTEM.md) | Interface, localization and accessibility considerations |
-| [Local run guide](RUN.md) · [Audit run guide](AUDIT-RUN.md) | Configuration and reproducible testing |
-| [Production readiness](PRODUCTION-READINESS.md) · [Staging guide](infra/staging/README.md) | Private rehearsal and production preparation |
-| [Security audit](SECURITY-AUDIT.md) · [Progress](PROGRESS.md) | Verified findings, milestones and remaining work |
+| [Product requirements](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/PRD.md) | Role definitions, scheduling rules and intended product scope |
+| [Architecture](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/ARCHITECTURE.md) · [Database](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/DATABASE.md) · [API contract](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/API.md) | System boundaries, persistence and API behavior |
+| [Emerald UI](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/EMERALD-UI.md) · [Design system](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/DESIGN_SYSTEM.md) | Interface, localization and accessibility considerations |
+| [Local run guide](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/RUN.md) · [Audit run guide](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/AUDIT-RUN.md) | Configuration and reproducible testing |
+| [Production readiness](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/PRODUCTION-READINESS.md) · [Staging guide](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/infra/staging/README.md) | Private rehearsal and production preparation |
+| [Security audit](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/SECURITY-AUDIT.md) · [Progress](https://github.com/mohamine777/CliniFlow/blob/release/production-candidate/PROGRESS.md) | Verified findings, milestones and remaining work |
 
 ## Project status and contributions
 
